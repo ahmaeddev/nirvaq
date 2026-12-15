@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One neutral background family + one accent (teal-green). No gradients, no glass:
+  the surface colours are fully opaque on purpose.
+-->
+<resources>
+    <!-- Light -->
+    <color name="l_bg">#F7F7F5</color>
+    <color name="l_surface">#FFFFFF</color>
+    <color name="l_surface2">#EFEFEC</color>
+    <color name="l_text">#1B1B19</color>
+    <color name="l_text_dim">#6E6E68</color>
+    <color name="l_accent">#2E6F5E</color>
+    <color name="l_divider">#E2E2DE</color>
+    <color name="l_glass">#FFFFFF</color>
+    <color name="l_error">#B3261E</color>
+    <color name="l_warn">#8A5A00</color>
+    <color name="l_accent_12">#1F2E6F5E</color>
+    <color name="l_accent_20">#332E6F5E</color>
+
+    <!-- Dark -->
+    <color name="d_bg">#121311</color>
+    <color name="d_surface">#191A18</color>
+    <color name="d_surface2">#22231F</color>
+    <color name="d_text">#E7E7E2</color>
+    <color name="d_text_dim">#9C9C95</color>
+    <color name="d_accent">#7FCBAE</color>
+    <color name="d_divider">#2E2F2B</color>
+    <color name="d_glass">#191A18</color>
+    <color name="d_error">#F2B8B5</color>
+    <color name="d_warn">#E6C07B</color>
+    <color name="d_accent_12">#1F7FCBAE</color>
+    <color name="d_accent_20">#337FCBAE</color>
+
+    <color name="on_accent">#FFFFFF</color>
+    <color name="on_accent_dark">#0E1512</color>
+    <color name="logo_lime">#E0E1A6</color>
+    <color name="ic_launcher_background">#2E6F5E</color>
+    <color name="ripple_on_accent">#33FFFFFF</color>
+
+    <!-- Code editor: six tokens, no neon -->
+    <color name="code_comment_light">#6E7781</color>
+    <color name="code_keyword_light">#9A3412</color>
+    <color name="code_string_light">#1F6F5C</color>
+    <color name="code_number_light">#7C4A02</color>
+    <color name="code_type_light">#46525E</color>
+    <color name="code_current_line_light">#F4F4F1</color>
+
+    <color name="code_comment_dark">#8B9089</color>
+    <color name="code_keyword_dark">#E3A07A</color>
+    <color name="code_string_dark">#9FD3B8</color>
+    <color name="code_number_dark">#E0C08A</color>
+    <color name="code_type_dark">#A9BDD0</color>
+    <color name="code_current_line_dark">#1E1F1C</color>
+</resources>

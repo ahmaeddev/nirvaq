@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview: a clean empty screen with a floating action button -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="104dp" android:height="130dp"
+    android:viewportWidth="104" android:viewportHeight="130">
+    <path android:fillColor="#EFEFEC" android:pathData="M0,0h104v130h-104z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M20,8h64a8,8 0 0 1 8,8v98a8,8 0 0 1 -8,8h-64a8,8 0 0 1 -8,-8v-98a8,8 0 0 1 8,-8z" />
+    <path android:fillColor="#E2E2DE" android:pathData="M24,18h12v2.5h-12z" />
+    <path android:fillColor="#D8D8D3" android:pathData="M64,18h4v2.5h-4z M71,18h4v2.5h-4z" />
+    <path android:fillColor="#EDEDEA" android:pathData="M26,30h52v1.5h-52z" />
+    <path android:fillColor="#E7E7E3" android:pathData="M40,60h24v2.5h-24z M45,68h14v2.5h-14z" />
+    <path android:fillColor="#2E6F5E" android:pathData="M66,96h16a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-16a5,5 0 0 1 -5,-5v0a5,5 0 0 1 5,-5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M72.5,99h3v4h4v3h-4v4h-3v-4h-4v-3h4z" />
+</vector>

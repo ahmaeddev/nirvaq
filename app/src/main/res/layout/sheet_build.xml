@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The build panel: header, animated progress, live stage list, Output / Problems. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/bSurface"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_1">
+
+        <ImageView
+            android:id="@+id/ivBuildIcon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@string/build"
+            android:src="@drawable/ic_build"
+            android:tint="?attr/bAccent" />
+
+        <TextView
+            android:id="@+id/tvBuildTitle"
+            style="@style/T.BodyStrong"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/build"
+            android:textDirection="locale" />
+
+        <TextView
+            android:id="@+id/tvBuildTime"
+            style="@style/T.Code"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_1"
+            android:textColor="?attr/bTextDim" />
+
+        <ImageButton
+            android:id="@+id/ibBuildClose"
+            style="@style/BIconBtn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="@dimen/space_half"
+            android:contentDescription="@string/close"
+            android:src="@drawable/ic_close"
+            android:tint="?attr/bTextDim" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/pbBuild"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:max="100"
+        android:progressDrawable="@drawable/progress_build" />
+
+
+    <!-- live library download: spinner, name, size, thin bar -->
+    <LinearLayout
+        android:id="@+id/llDownload"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/bSurface2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_2"
+        android:paddingTop="@dimen/space_1"
+        android:paddingBottom="@dimen/space_1"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/pbDlSpinner"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:indeterminate="true" />
+
+        <TextView
+            android:id="@+id/tvDlName"
+            style="@style/T.Caption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_1"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:textColor="?attr/bText" />
+
+        <TextView
+            android:id="@+id/tvDlSize"
+            style="@style/T.Code"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/bTextDim" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/pbDl"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:max="1000"
+        android:progressDrawable="@drawable/progress_build"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:id="@+id/svStages"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_2"
+        android:paddingTop="@dimen/space_1"
+        android:paddingBottom="@dimen/space_1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/llStages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="?attr/bDivider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_2">
+
+        <TextView
+            android:id="@+id/tabOutput"
+            style="@style/T.BodyStrong"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="@dimen/space_1"
+            android:paddingEnd="@dimen/space_1"
+            android:text="@string/output"
+            android:textColor="?attr/bAccent" />
+
+        <TextView
+            android:id="@+id/tabProblems"
+            style="@style/T.Body"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/space_2"
+            android:gravity="center"
+            android:paddingStart="@dimen/space_1"
+            android:paddingEnd="@dimen/space_1"
+            android:text="@string/problems"
+            android:textColor="?attr/bTextDim" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="?attr/bDivider" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="180dp">
+
+        <ScrollView
+            android:id="@+id/svLog"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="@dimen/space_2"
+            android:scrollbars="none">
+
+            <TextView
+                android:id="@+id/tvLog"
+                style="@style/T.Code"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="10.5sp"
+                android:textColor="?attr/bTextDim"
+                android:textIsSelectable="true" />
+        </ScrollView>
+
+        <ScrollView
+            android:id="@+id/svProblems"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="@dimen/space_2"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/llProblems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="?attr/bDivider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_2">
+
+        <TextView
+            android:id="@+id/btnBackground"
+            style="@style/T.BodyStrong"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_tonal"
+            android:drawableStart="@drawable/ic_web"
+            android:drawablePadding="@dimen/space_1"
+            android:drawableTint="?attr/bText"
+            android:gravity="center"
+            android:text="@string/run_in_background" />
+
+        <TextView
+            android:id="@+id/btnCancelBuild"
+            style="@style/T.BodyStrong"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/space_1"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_tonal"
+            android:drawableStart="@drawable/ic_close"
+            android:drawablePadding="@dimen/space_1"
+            android:drawableTint="?attr/bError"
+            android:gravity="center"
+            android:text="@string/cancel_build"
+            android:textColor="?attr/bError" />
+    </LinearLayout>
+</LinearLayout>

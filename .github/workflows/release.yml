@@ -1,0 +1,55 @@
+name: Release
+
+# A tag is a release. The APK is built here, so the binary in Releases is always the binary
+# built from the tagged source — never a file uploaded by hand.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        # The ubuntu runner already ships the SDK. Accept the licences non-interactively and
+        # make sure the two packages this build needs are present; no third-party action.
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "SDK=$SDK"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "$SDK/build-tools" && ls "$SDK/build-tools"
+          echo "$SDK/platforms" && ls "$SDK/platforms"
+
+      - name: Dependencies
+        run: ./scripts/fetch-libs.sh
+
+      - name: Build
+        run: ./scripts/build.sh
+
+      - name: Name the artefact
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          cp build/AhmaedDevStudio-debug.apk "dist/nirvaq-${VER}.apk"
+          ls -la dist
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Nirvaq ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: dist/*.apk
+          draft: false
+          prerelease: false

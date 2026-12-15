@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 8dp grid. 4dp exists only for the gap between an icon and its label. -->
+<resources>
+    <dimen name="space_half">4dp</dimen>
+    <dimen name="space_1">8dp</dimen>
+    <dimen name="space_2">16dp</dimen>
+    <dimen name="space_3">24dp</dimen>
+    <dimen name="space_4">32dp</dimen>
+
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="hairline">1dp</dimen>
+
+    <dimen name="corner_small">8dp</dimen>
+    <dimen name="corner_sheet">12dp</dimen>
+
+    <dimen name="topbar_projects">56dp</dimen>
+    <dimen name="topbar_editor">48dp</dimen>
+    <dimen name="tabs_height">40dp</dimen>
+    <dimen name="symbolbar_height">44dp</dimen>
+    <dimen name="row_project">64dp</dimen>
+    <dimen name="row_settings">56dp</dimen>
+    <dimen name="row_problem">40dp</dimen>
+    <dimen name="row_tree">40dp</dimen>
+    <dimen name="tree_indent">12dp</dimen>
+    <dimen name="drawer_width">280dp</dimen>
+    <dimen name="sheet_peek">48dp</dimen>
+    <dimen name="icon_row">24dp</dimen>
+    <dimen name="icon_small">20dp</dimen>
+</resources>

@@ -1,0 +1,7 @@
+# root-anchored: a bare "build/" would also hide app/src/main/java/.../studio/build/
+/build/
+/libs/
+*.keystore
+debug.keystore
+.gradle/
+local.properties

@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Projects: one flat list, 1dp rules between rows, a single + button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/bBg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/topbar_projects"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_1">
+
+        <TextView
+            android:id="@+id/tvTitle"
+            style="@style/T.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/projects" />
+
+        <ImageButton
+            android:id="@+id/ibSettings"
+            style="@style/BIconBtn"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/settings"
+            android:src="@drawable/ic_settings"
+            android:tint="?attr/bTextDim" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="?attr/bDivider" />
+
+
+    <!-- trial + support strip: one line, no card, dismissible -->
+    <LinearLayout
+        android:id="@+id/trialBanner"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="?attr/bSurface2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_half">
+
+        <TextView
+            android:id="@+id/tvTrialBanner"
+            style="@style/T.Caption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/support_banner"
+            android:textColor="?attr/bTextDim" />
+
+        <ImageButton
+            android:id="@+id/ibBannerSupport"
+            style="@style/BIconBtn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/support_telegram"
+            android:src="@drawable/ic_telegram"
+            android:tint="?attr/bAccent" />
+
+        <ImageButton
+            android:id="@+id/ibBannerClose"
+            style="@style/BIconBtn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/close"
+            android:src="@drawable/ic_close"
+            android:tint="?attr/bTextDim" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="?attr/bDivider" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/lvProjects"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@drawable/divider_inset"
+            android:dividerHeight="@dimen/hairline"
+            android:paddingBottom="88dp"
+            android:scrollbars="none" />
+
+        <LinearLayout
+            android:id="@+id/emptyView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/space_4"
+            android:paddingEnd="@dimen/space_4"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:alpha="0.45"
+                android:contentDescription="@string/empty"
+                android:src="@drawable/ic_folder"
+                android:tint="?attr/bTextDim" />
+
+            <TextView
+                style="@style/T.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:gravity="center"
+                android:text="@string/no_projects_yet" />
+
+            <TextView
+                style="@style/T.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_half"
+                android:gravity="center"
+                android:text="@string/tap_to_create_import_or_clone_one" />
+
+            <!-- icon + label, not a text-only button -->
+            <TextView
+                android:id="@+id/btnNewEmpty"
+                style="@style/T.BodyStrong"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target"
+                android:layout_marginTop="@dimen/space_1"
+                android:background="@drawable/bg_btn_tonal"
+                android:drawableStart="@drawable/ic_add"
+                android:drawablePadding="@dimen/space_1"
+                android:drawableTint="?attr/bAccent"
+                android:gravity="center"
+                android:minWidth="160dp"
+                android:paddingStart="@dimen/space_2"
+                android:paddingEnd="@dimen/space_2"
+                android:text="@string/new_project"
+                android:textColor="?attr/bAccent" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <ImageButton
+        android:id="@+id/fabNew"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="@dimen/space_2"
+        android:background="@drawable/bg_fab_squircle"
+        android:contentDescription="@string/new_project"
+        android:scaleType="center"
+        android:src="@drawable/ic_add"
+        android:tint="?attr/bOnAccent" />
+</LinearLayout>

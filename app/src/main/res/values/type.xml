@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Five UI sizes (11/12/13/14/16) and one code size. Nothing larger than 18sp,
+  weights 400 and 500 only.
+-->
+<resources>
+    <!-- base of the T.* family: aapt resolves the dotted names against it -->
+    <style name="T" />
+
+    <style name="T.Title">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/plex_medium</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="T.Body">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/plex_regular</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="T.BodyStrong" parent="T.Body">
+        <item name="android:fontFamily">@font/plex_medium</item>
+    </style>
+
+    <style name="T.Small">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/plex_regular</item>
+        <item name="android:textColor">?attr/bTextDim</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="T.Caption" parent="T.Small">
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="T.Section" parent="T.Caption">
+        <item name="android:fontFamily">@font/plex_medium</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="T.Code">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_regular</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="T.SymbolKey" parent="T.Code">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/bTextDim</item>
+    </style>
+</resources>

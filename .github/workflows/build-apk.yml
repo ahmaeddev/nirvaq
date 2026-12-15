@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        # The ubuntu runner already ships the SDK. Accept the licences non-interactively and
+        # make sure the two packages this build needs are present; no third-party action.
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "SDK=$SDK"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "$SDK/build-tools" && ls "$SDK/build-tools"
+          echo "$SDK/platforms" && ls "$SDK/platforms"
+
+      - name: Dependencies
+        run: ./scripts/fetch-libs.sh
+
+      - name: Build
+        run: ./scripts/build.sh
+
+      - name: Report
+        run: |
+          APK=build/AhmaedDevStudio-debug.apk
+          ls -la "$APK"
+          "$ANDROID_HOME"/build-tools/34.0.0/aapt2 dump badging "$APK" | head -5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nirvaq-apk
+          path: build/AhmaedDevStudio-debug.apk
+          retention-days: 30

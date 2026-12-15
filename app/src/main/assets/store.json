@@ -1,0 +1,18 @@
+[
+  {"repo":"commonsguy/cw-omnibus","name":"CW Omnibus","lang":"Java","app":true,"compose":false,
+   "desc":"More than a hundred small Android demos in Java: activities, services, widgets, notifications."},
+  {"repo":"android/architecture-samples","name":"Architecture Samples","lang":"Kotlin","app":true,"compose":false,
+   "desc":"Google's reference app for app architecture: ViewModel, LiveData, repository and testing."},
+  {"repo":"android/sunflower","name":"Sunflower","lang":"Kotlin","app":true,"compose":true,
+   "desc":"A gardening app that shows how to move from views to Compose with Material Design."},
+  {"repo":"android/nowinandroid","name":"Now in Android","lang":"Kotlin","app":true,"compose":true,
+   "desc":"A fully functional Android app built entirely with Kotlin and Jetpack Compose."},
+  {"repo":"googlesamples/android-BluetoothChat","name":"Bluetooth Chat","lang":"Java","app":true,"compose":false,
+   "desc":"Two devices talking over Bluetooth, with a service, threads and a handler."},
+  {"repo":"googlesamples/android-RuntimePermissions","name":"Runtime Permissions","lang":"Java","app":true,"compose":false,
+   "desc":"Asking for permissions at runtime, the modern way."},
+  {"repo":"bumptech/glide","name":"Glide","lang":"Java","app":false,"compose":false,
+   "desc":"Image loading library for Android: fetching, decoding and caching bitmaps."},
+  {"repo":"square/leakcanary","name":"LeakCanary","lang":"Kotlin","app":false,"compose":false,
+   "desc":"A memory leak detector for Android apps."}
+]
