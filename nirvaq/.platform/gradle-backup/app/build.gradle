@@ -1,0 +1,145 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ahmaeddev.studio'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.ahmaeddev.studio'
+        minSdk 26
+        // targetSdk 28 on purpose: allows executing the bundled aapt2 binary from app storage
+        // and gives legacy (java.io.File) access to /storage/emulated/0/AhmaedDevStudio.
+        targetSdk 28
+        versionCode 14
+        versionName '2.1.7'
+        multiDexEnabled true
+    }
+
+    // Release signing: values come from environment variables set by the GitHub Actions workflow
+    // (secrets). Without them the release build is simply left unsigned.
+    // Env names carry the new brand; the old BUILDORA_* names still work so existing CI keeps building.
+    def env = { String name -> System.getenv('AHMAEDDEV_' + name) ?: System.getenv('BUILDORA_' + name) }
+    def ksPath = env('KEYSTORE')
+    signingConfigs {
+        release {
+            if (ksPath != null && new File(ksPath).isFile()) {
+                storeFile file(ksPath)
+                storePassword env('KEYSTORE_PASSWORD')
+                keyAlias env('KEY_ALIAS')
+                keyPassword env('KEY_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            if (ksPath != null && new File(ksPath).isFile()) signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*',
+                'META-INF/*.kotlin_module', 'META-INF/AL2.0', 'META-INF/LGPL2.1',
+                'META-INF/INDEX.LIST', 'META-INF/MANIFEST.MF', 'META-INF/*.SF',
+                'META-INF/*.DSA', 'META-INF/*.RSA', 'about.html', 'plugin.properties',
+                'META-INF/eclipse.inf', 'META-INF/ECLIPSE_.*', 'META-INF/versions/**',
+                'META-INF/maven/**', '**/*.java', '.api_description', 'schema/**',
+                'META-INF/services/javax.annotation.processing.Processor'
+            ]
+            pickFirsts += ['**/*.properties', 'META-INF/services/**', 'org/eclipse/**', 'about_files/**']
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// JVM runtime assets (Phase 1 of JVM mode): processors can run on a real JVM instead of ART.
+//   assets/jvm/ahmaeddev-jvmhost.jar  AhmaedDev Studio's compiler entry point + ProcessorHost, compiled from OUR sources.
+//                                    It does NOT contain the javax.* (JSR 269) shim: the JVM has its own java.compiler.
+//   assets/jvm/ecj.jar               the same ECJ the app uses (3.26.0), as a real jar a JVM can run (the one in the APK is dex).
+// ---------------------------------------------------------------------------------------------------------------
+configurations {
+    jvmEcj
+}
+
+dependencies {
+    jvmEcj 'org.eclipse.jdt:ecj:3.26.0'
+}
+
+def jvmHostSources = [
+        'com/ahmaeddev/studio/jvm/JvmCompileMain.java',
+        'com/ahmaeddev/studio/build/CompilerWorker.java',
+        'com/ahmaeddev/studio/build/CompilerProtocol.java',
+        'com/ahmaeddev/studio/build/JavaCompilerRunner.java',
+        'com/ahmaeddev/studio/core/FileUtil.java',
+        'com/ahmaeddev/studio/apt/ProcessorHost.java',
+        'com/ahmaeddev/studio/apt/ProcessorScanner.java',
+        'com/ahmaeddev/studio/apt/AptLoaders.java',
+        'com/ahmaeddev/studio/apt/AptReport.java',
+        'org/eclipse/jdt/internal/compiler/apt/model/JavacCompatFactory.java'
+]
+
+tasks.register('compileJvmHost', JavaCompile) {
+    source(fileTree('src/main/java') { include jvmHostSources })
+    classpath = configurations.jvmEcj
+    destinationDirectory = layout.buildDirectory.dir('jvmHost/classes')
+    options.release = 8
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none']
+}
+
+tasks.register('jvmHostJar', Jar) {
+    from compileJvmHost
+    archiveFileName = 'ahmaeddev-jvmhost.jar'
+    destinationDirectory = layout.buildDirectory.dir('jvmHost')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('jvmAssets', Copy) {
+    from(jvmHostJar)
+    from(configurations.jvmEcj) { rename { 'ecj.jar' } }
+    into layout.buildDirectory.dir('generated/jvmAssets/jvm')
+}
+
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/jvmAssets'))
+
+tasks.matching { it.name ==~ /merge.*Assets/ }.configureEach { dependsOn 'jvmAssets' }
+
+dependencies {
+    implementation 'androidx.core:core:1.12.0'
+
+
+    // ---- on-device build pipeline ----
+    implementation 'org.eclipse.jdt:ecj:3.26.0'                    // Java compiler (ECJ)
+    implementation 'com.android.tools:r8:8.2.42'                   // D8 dexer
+    implementation 'com.android.tools.build:apksig:8.2.2'          // APK v1/v2/v3 signer
+
+    // ---- git (clone / pull / push / commit) ----
+    implementation 'org.eclipse.jgit:org.eclipse.jgit:5.13.0.202109080827-r'
+    implementation 'org.slf4j:slf4j-nop:1.7.36'
+
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+}

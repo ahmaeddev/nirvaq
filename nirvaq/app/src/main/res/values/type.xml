@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="T" />
+    <style name="T.Title">
+        <item name="android:textSize">18sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">-0.011</item>
+    </style>
+    <style name="T.Body">
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:fontFamily">@font/vazirmatn_regular</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="T.BodyStrong" parent="T.Body">
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+    </style>
+    <style name="T.Small">
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:fontFamily">@font/vazirmatn_regular</item>
+        <item name="android:textColor">?attr/bTextDim</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="T.Caption" parent="T.Small">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@font/vazirmatn_regular</item>
+    </style>
+    <style name="T.Label">
+        <item name="android:textSize">11sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:textColor">?attr/bTextDim</item>
+        <item name="android:letterSpacing">0.045</item>
+    </style>
+    <style name="T.Section" parent="T.Label">
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+    <style name="T.Code">
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">18.85sp</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_regular</item>
+        <item name="android:textColor">?attr/bText</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="T.Log" parent="T.Code">
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">17.4sp</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_regular</item>
+    </style>
+    <style name="T.SymbolKey" parent="T.Code">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_regular</item>
+        <item name="android:textColor">?attr/bTextDim</item>
+    </style>
+</resources>

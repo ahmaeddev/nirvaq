@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mockup .sq: 48dp square, radius 12, surface, inset 1px stroke of -s2, press ripple -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#26ffffff">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ide_surface" />
+            <corners android:radius="12dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#393b40" />
+        </shape>
+    </item>
+</ripple>

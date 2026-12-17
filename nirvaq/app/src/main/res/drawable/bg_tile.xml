@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The project tile: a rounded square of the accent, the icon sits on top. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ide_accent" />
+    <corners android:radius="@dimen/corner_small" />
+</shape>
