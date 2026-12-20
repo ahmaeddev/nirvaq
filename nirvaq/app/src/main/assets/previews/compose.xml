@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg viewBox="0 0 100 180" role="img">
+  <defs>
+    <clipPath id="pc">
+      <rect x="1" y="1" width="98" height="178" rx="14" />
+    </clipPath>
+  </defs>
+  <rect x="1" y="1" width="98" height="178" rx="14" fill="#fef7ff" />
+  <g clip-path="url(#pc)">
+    <text x="50" y="31" font-family="NirvaqInter,Inter,sans-serif" font-size="7.4" font-weight="500" fill="#1d1b20" text-anchor="middle">Greeting</text>
+    <icon name="back" x="6" y="24.5" size="11" fill="#1d1b20" />
+    <rect x="8" y="42" width="84" height="46" rx="13" fill="#f3edf7" />
+    <circle cx="24" cy="58" r="8" fill="#e8def8" />
+    <icon name="person" x="18" y="52" size="12" fill="#6750a4" />
+    <rect x="38" y="52" width="34" height="4.4" rx="2.2" fill="#49454f" />
+    <rect x="38" y="61" width="24" height="3.4" rx="2" fill="#cac4d0" />
+    <rect x="14" y="74" width="56" height="3.4" rx="2" fill="#cac4d0" />
+    <text x="50" y="106" font-family="NirvaqInter,Inter,sans-serif" font-size="7.6" font-weight="500" fill="#1d1b20" text-anchor="middle">Hello Android!</text>
+    <rect x="26" y="114" width="48" height="16" rx="8" fill="#6750a4" />
+    <text x="50" y="124.4" font-family="NirvaqInter,Inter,sans-serif" font-size="5.4" font-weight="600" fill="#fff" text-anchor="middle">Click me</text>
+    <text x="14" y="143" font-family="NirvaqInter,Inter,sans-serif" font-size="5" font-weight="500" fill="#49454f" text-anchor="start">Notifications</text>
+    <rect x="66" y="136.5" width="22" height="12" rx="6" fill="#6750a4" />
+    <circle cx="82" cy="142.5" r="4.2" fill="#fff" />
+    <rect x="54" y="150" width="38" height="16" rx="8" fill="#eaddff" />
+    <icon name="plus" x="58" y="152" size="12" fill="#21005d" />
+    <text x="74" y="160.6" font-family="NirvaqInter,Inter,sans-serif" font-size="5" font-weight="600" fill="#21005d" text-anchor="start">New</text>
+    <text x="9" y="11.6" font-family="NirvaqInter,Inter,sans-serif" font-size="4.6" font-weight="600" fill="#1d1b20" text-anchor="start">9:41</text>
+    <circle cx="50" cy="7.6" r="2.2" fill="#1c1d21" />
+    <rect x="79" y="8.2" width="9" height="4.4" rx="1.3" fill="none" stroke="#1d1b20" stroke-width=".8" />
+    <rect x="80.2" y="9.4" width="6" height="2" rx=".5" fill="#1d1b20" />
+    <circle cx="74" cy="10.4" r="1.2" fill="#1d1b20" />
+    <circle cx="70" cy="10.4" r="1.2" fill="#1d1b20" />
+    <rect x="36" y="172" width="28" height="2.4" rx="1.2" fill="#9096a3" opacity="0.7" />
+  </g>
+  <rect x="1" y="1" width="98" height="178" rx="14" fill="none" stroke="#c5c8d0" stroke-width="2" />
+</svg>

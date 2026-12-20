@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mockup .logo: 34dp tile, radius 10, accent fill, white mark -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#3574f0" />
+    <corners android:radius="10dp" />
+</shape>

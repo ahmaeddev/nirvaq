@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light theme tokens (same values as the HTML design) -->
+    <color name="bg">#F4F5F8</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#E3E5EA</color>
+    <color name="line">#14101828</color>
+    <color name="text">#14161A</color>
+    <color name="text2">#5D616D</color>
+    <color name="accent">#2F6DF0</color>
+    <color name="accent_tint">#292F6DF0</color>
+    <color name="link">#2459C4</color>
+    <color name="ok">#16825A</color>
+    <color name="err">#C2383C</color>
+    <color name="warn">#9A6700</color>
+    <color name="chip_bg">#1214161A</color>
+    <color name="pv_bg">#E9EAED</color>
+    <color name="toast_bg">#14161A</color>
+    <color name="toast_fg">#F4F4EF</color>
+    <color name="logo_start">#5C8BF3</color>
+    <color name="logo_end">#2F6DF0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="scrim">#73000000</color>
+    <color name="launcher_bg">#2F6DF0</color>
+    <color name="term_bg">#0B0C0F</color>
+    <color name="term_fg">#D7D9E0</color>
+    <color name="term_dim">#7A7E85</color>
+    <color name="term_prompt">#4CC38A</color>
+    <color name="term_input">#16181D</color>
+</resources>

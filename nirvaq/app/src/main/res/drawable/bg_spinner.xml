@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_btn_ghost" />
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:end="10dp"
+        android:gravity="end|center_vertical">
+        <vector
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24"
+            android:tint="?android:attr/textColorSecondary">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M7,10l5,5 5,-5z" />
+        </vector>
+    </item>
+</layer-list>

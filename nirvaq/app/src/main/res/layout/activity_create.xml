@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@drawable/ic_back"
+            android:tint="@color/text" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="New project"
+                android:textColor="@color/text"
+                android:textSize="18sp"
+                app:fontFamily="@font/inter_semibold" />
+
+            <TextView
+                android:id="@+id/tplName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text2"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ide_ui_bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <include android:id="@+id/headProject" layout="@layout/card_head" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/iconBox"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:background="@drawable/bg_launcher"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground">
+
+                    <ImageView
+                        android:id="@+id/iconPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Launcher icon"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_launcher_fg" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Launcher icon"
+                        android:textColor="@color/text"
+                        android:textSize="14sp"
+                        app:fontFamily="@font/inter_semibold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="PNG or JPG, cropped to a square"
+                        android:textColor="@color/text2"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnIcon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_btn_ghost"
+                            android:drawableStart="@drawable/ide_ic_image"
+                            android:drawablePadding="8dp"
+                            android:drawableTint="@color/text"
+                            android:gravity="center_vertical"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="14dp"
+                            android:text="Attach image"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            app:fontFamily="@font/inter_semibold" />
+
+                        <TextView
+                            android:id="@+id/btnIconReset"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="8dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="Reset"
+                            android:textColor="@color/link"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            app:fontFamily="@font/inter_semibold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView style="@style/FieldLabel" android:layout_marginTop="16dp" android:text="APP NAME" />
+            <EditText
+                android:id="@+id/appName"
+                style="@style/InputText"
+                android:hint="My Application" android:inputType="textCapWords" />
+
+            <TextView
+                android:id="@+id/err_appName"
+                style="@style/FieldError" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="12dp" android:text="PACKAGE NAME" />
+            <EditText
+                android:id="@+id/pkg"
+                style="@style/InputText"
+                android:hint="com.example.myapp" android:fontFamily="monospace"
+                android:inputType="textNoSuggestions" />
+
+            <TextView
+                android:id="@+id/err_pkg"
+                style="@style/FieldError" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="12dp" android:text="SAVE LOCATION" />
+            <EditText
+                android:id="@+id/location"
+                style="@style/InputText"
+                android:hint="/storage/emulated/0/NirvaqProjects" android:fontFamily="monospace"
+                android:inputType="textNoSuggestions" />
+
+            <TextView
+                android:id="@+id/err_location"
+                style="@style/FieldError" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ide_ui_bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <include android:id="@+id/headSdk" layout="@layout/card_head" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="16dp" android:text="MINIMUM SDK" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/sdkRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/sdkHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/text2"
+                android:textSize="12sp" />
+
+            <include android:id="@+id/rowTarget" layout="@layout/row_spinner" />
+            <include android:id="@+id/rowCompile" layout="@layout/row_spinner" />
+
+            <TextView
+                android:id="@+id/err_sdk"
+                style="@style/FieldError" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ide_ui_bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <include android:id="@+id/headVersion" layout="@layout/card_head" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="16dp" android:text="VERSION NAME" />
+            <EditText
+                android:id="@+id/verName"
+                style="@style/InputText"
+                android:hint="1.0.0" />
+
+            <TextView
+                android:id="@+id/err_verName"
+                style="@style/FieldError" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="12dp" android:text="VERSION CODE" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_stepper"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/codeMinus"
+                    android:layout_width="52dp"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:contentDescription="Decrease"
+                    android:src="@drawable/ic_minus"
+                    android:tint="@color/text" />
+
+                <EditText
+                    android:id="@+id/verCode"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="9"
+                    android:maxLines="1"
+                    android:textColor="@color/text"
+                    android:textSize="16sp"
+                    app:fontFamily="@font/inter_semibold" />
+
+                <ImageButton
+                    android:id="@+id/codePlus"
+                    android:layout_width="52dp"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:contentDescription="Increase"
+                    android:src="@drawable/ic_plus"
+                    android:tint="@color/text" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/err_verCode"
+                style="@style/FieldError" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ide_ui_bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <include android:id="@+id/headLang" layout="@layout/card_head" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/langKotlin"
+                    android:layout_width="0dp"
+                    android:layout_height="108dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_lang_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_logo_kotlin" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Kotlin"
+                        android:textColor="@color/text"
+                        android:textSize="15sp"
+                        app:fontFamily="@font/inter_semibold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Recommended"
+                        android:textColor="@color/text2"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/langJava"
+                    android:layout_width="0dp"
+                    android:layout_height="108dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_lang_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/javaLogo"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_logo_java" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Java"
+                        android:textColor="@color/text"
+                        android:textSize="15sp"
+                        app:fontFamily="@font/inter_semibold" />
+
+                    <TextView
+                        android:id="@+id/javaNote"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Classic"
+                        android:textColor="@color/text2"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ide_ui_bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <include android:id="@+id/headBuild" layout="@layout/card_head" />
+            <include android:id="@+id/rowKts" layout="@layout/row_switch" />
+            <include android:id="@+id/rowVb" layout="@layout/row_switch" />
+            <include android:id="@+id/rowGit" layout="@layout/row_switch" />
+        </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/summaryRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/btnCreate"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/ide_bg_btn_primary"
+                android:gravity="center"
+                android:text="Create project"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                app:fontFamily="@font/inter_semibold" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

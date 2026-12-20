@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="light_bars">true</bool>
+    <dimen name="card_elev">1.5dp</dimen>
+    <integer name="tpl_cols">2</integer>
+</resources>

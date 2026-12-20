@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme tokens -->
+    <color name="bg">#0F1013</color>
+    <color name="surface">#17181C</color>
+    <color name="surface2">#26272D</color>
+    <color name="line">#12FFFFFF</color>
+    <color name="text">#ECECF1</color>
+    <color name="text2">#9A9CA8</color>
+    <color name="accent">#4D8DFF</color>
+    <color name="accent_tint">#294D8DFF</color>
+    <color name="link">#7AA6FF</color>
+    <color name="ok">#4CC38A</color>
+    <color name="err">#F2777A</color>
+    <color name="warn">#E7B04A</color>
+    <color name="chip_bg">#12ECECF1</color>
+    <color name="pv_bg">#1A1B1E</color>
+    <color name="toast_bg">#26272D</color>
+    <color name="toast_fg">#ECECF1</color>
+    <color name="logo_start">#6FA0FF</color>
+    <color name="logo_end">#4D8DFF</color>
+</resources>
