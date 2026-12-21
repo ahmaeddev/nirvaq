@@ -21,7 +21,7 @@ $BT/aapt2 compile --dir $SRC/res -o /tmp/res.zip
 rm -rf /tmp/aarres && mkdir -p /tmp/aarres
 for d in deps_res/*/res; do n=$(echo $d | cut -d/ -f2); $BT/aapt2 compile --dir $d -o /tmp/aarres/$n.zip 2>/dev/null || true; done
 $BT/aapt2 link -I sdk/android.jar --manifest /tmp/AM.xml -o apkout/base.apk --java /tmp/gen \
-  --min-sdk-version 28 --target-sdk-version 28 --version-code 1 --version-name 1.0.0 \
+  --min-sdk-version 28 --target-sdk-version 28 --version-code 40 --version-name 4.0.0 \
   -A $SRC/assets --auto-add-overlay --extra-packages $(python3 - <<'PY'
 import os,re,zipfile
 pk=[]
