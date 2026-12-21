@@ -158,7 +158,7 @@ Full detail for every screen is in [`nirvaq/docs/README.md`](nirvaq/docs/README.
 | [`verify_apk.py`](verify_apk.py) | Verifies the **built** APK instead of trusting the build. Reads `class_defs` out of every `classes*.dex`, asserts the entry point and the androidx classes are really defined, then walks the `androidx` / `com.google.android` / `com.ahmaeddev` / shizuku class graph and reports every superclass or interface that no dex defines. This is what a signed-but-broken APK needs: a successful build is not proof. Run by `build_apk.sh` as its final step and again by the workflow. |
 | [`deps_packages.txt`](deps_packages.txt) | The package list the closure starts from, including androidx, Material, ConstraintLayout, lifecycle and the `com.sun.jna` runtime the app's own engine needs. |
 | [`jarres.py`](jarres.py) | Copies the **non-class** resources of the dependency jars into a folder so they can be packed: ECJ's message bundles and parser tables, and the service files of JGit, SLF4J, R8 and apksig. Without them the on-device compiler dies at build time with a missing-resource error. |
-| [`libs/`](libs) | The jars are committed, so the build never depends on Maven being reachable: **ECJ** 3.26.0, **R8/D8** 8.2.42, **apksig** 8.2.2, **Eclipse JGit** 5.13.0, **SLF4J** 1.7.36 (api + nop) and **Shizuku** api + provider 13.1.5. |
+| [`libs/`](libs) | The jars are committed, so the build never depends on Maven being reachable: **ECJ** 3.26.0, **R8/D8** 8.2.42, **apksig** 8.2.2, **Eclipse JGit** 5.13.0, **SLF4J** 1.7.36 (api + nop), **Shizuku** api + provider 13.1.5 and **kotlin-stdlib** 1.9.24, which the dexer needs on its classpath and which used to be the only step of a CI run that could still fail. |
 | [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) | CI. On every push to `main` (or manually): pins **JDK 17** (a newer JDK makes ECJ emit a class version D8 refuses), installs **build-tools;34.0.0** and **platforms;android-34**, checks every committed jar, resolves the closure, extracts AAR resources and classes, dedupes jars, runs `build_apk.sh`, re-verifies every signed APK with `verify_apk.py`, writes `SHA256SUMS.txt`, uploads the `nirvaq-signed-apks` artifact and attaches the same APKs to the release tagged `v<version>`. |
 
 ### Inside the app (build your own APK on the phone)
@@ -209,8 +209,7 @@ python3 resolve_deps.py \
   androidx.appcompat:appcompat:1.6.1 \
   androidx.core:core:1.13.1 \
   androidx.recyclerview:recyclerview:1.3.2
-curl -sL -o deps_jars/kotlin-stdlib.jar \
-  https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar
+# kotlin-stdlib is committed in libs/ and needs no download
 
 # 2) extract the AAR resources and classes (see the workflow for the exact script)
 

@@ -54,7 +54,7 @@ sources (MIT) plus the patched ECJ internal class `JavacCompatFactory` (EPL-2.0,
 `javax.*` (JSR 269) API: on the JVM that comes from the runtime's own `java.compiler` module (OpenJDK, GPLv2 + Classpath Exception).
 
 ## Others
-ECJ (EPL-2.0), R8/D8 (BSD-3), apksig (Apache-2.0), JGit (EDL), SLF4J (MIT), AndroidX (Apache-2.0).
+ECJ (EPL-2.0), R8/D8 (BSD-3), apksig (Apache-2.0), JGit (EDL), SLF4J (MIT), Kotlin stdlib (Apache-2.0), AndroidX (Apache-2.0).
 
 ## Material Icon Theme
 

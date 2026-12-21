@@ -11,9 +11,11 @@ androidx.lifecycle.LifecycleEventObserver, and why the app died on launch with
 
     NoClassDefFoundError: Failed resolution of: Landroidx/activity/ComponentActivity$2;
 """
-import os, re, subprocess, sys, urllib.request
+import os, re, subprocess, sys, time, urllib.request
 
-REPOS = ["https://dl.google.com/dl/android/maven2/", "https://repo1.maven.org/maven2/"]
+REPOS = ["https://dl.google.com/dl/android/maven2/",
+         "https://repo1.maven.org/maven2/",
+         "https://repo.maven.apache.org/maven2/"]
 OUT = "deps"
 os.makedirs(OUT, exist_ok=True)
 
@@ -56,12 +58,22 @@ def add(coord, scope="compile"):
 for c in sys.argv[1:]:
     add(c)
 
-def fetch(url):
-    try:
-        with urllib.request.urlopen(url, timeout=45) as r:
-            return r.read()
-    except Exception:
-        return None
+def fetch(url, tries=4):
+    # a public repository is shared and busy: Maven Central answers 429 when it is loaded.
+    # A single attempt per URL left a transitive jar missing, which only surfaced much later
+    # as a missing class on the device, so retry with a growing pause.
+    delay = 4
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=45) as r:
+                return r.read()
+        except Exception as e:
+            if attempt == tries:
+                return None
+            print(f"    retrying {url} ({e}) in {delay}s", flush=True)
+            time.sleep(delay)
+            delay *= 3
+    return None
 
 def path_of(coord):
     g, a, v = coord.split(":")

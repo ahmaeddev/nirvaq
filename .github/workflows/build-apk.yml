@@ -58,22 +58,28 @@ jobs:
             androidx.core:core:1.13.1 \
             androidx.recyclerview:recyclerview:1.3.2
           mkdir -p deps_jars
-          # a failure of this single download used to kill the whole job: curl writes the error
-          # page into the file, and D8 then stops with "zip END header not found". So verify it
-          # is a real jar, retry, then fall back to the other official Maven host.
-          for url in https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar \
-                     https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar; do
-            for i in 1 2 3; do
-              if curl -fsSL -o deps_jars/kotlin-stdlib.jar "$url" && unzip -t deps_jars/kotlin-stdlib.jar > /dev/null 2>&1; then
-                echo "kotlin-stdlib: $(stat -c%s deps_jars/kotlin-stdlib.jar) bytes from $url"
-                break 2
-              fi
-              echo "kotlin-stdlib attempt $i from $url failed, retrying"
-              rm -f deps_jars/kotlin-stdlib.jar
-              sleep 5
+          # kotlin-stdlib is committed in libs/ now, and build_apk.sh puts it on the classpath
+          # from there, so it no longer has to come from a CDN on every run: this download was
+          # the one step that could still fail the job, with a 429 from Maven Central.
+          if unzip -t libs/kotlin-stdlib-1.9.24.jar > /dev/null 2>&1; then
+            echo "kotlin-stdlib: the committed libs/kotlin-stdlib-1.9.24.jar ($(stat -c%s libs/kotlin-stdlib-1.9.24.jar) bytes)"
+          else
+            echo "committed kotlin-stdlib missing, falling back to the download"
+            for url in https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar \
+                       https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar; do
+              for i in 1 2 3; do
+                if curl -fsSL --retry 4 --retry-delay 10 --retry-all-errors -o deps_jars/kotlin-stdlib.jar "$url" \
+                   && unzip -t deps_jars/kotlin-stdlib.jar > /dev/null 2>&1; then
+                  echo "kotlin-stdlib: $(stat -c%s deps_jars/kotlin-stdlib.jar) bytes from $url"
+                  break 2
+                fi
+                echo "kotlin-stdlib attempt $i from $url failed, retrying"
+                rm -f deps_jars/kotlin-stdlib.jar
+                sleep 20
+              done
             done
-          done
-          unzip -t deps_jars/kotlin-stdlib.jar > /dev/null
+            unzip -t deps_jars/kotlin-stdlib.jar > /dev/null
+          fi
 
       - name: Extract AAR resources and classes
         run: |

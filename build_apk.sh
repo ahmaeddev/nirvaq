@@ -10,7 +10,11 @@ SRC=nirvaq/app/src/main
 VCODE=41
 VNAME=4.0.1
 AARJARS=$(find deps_jars -name "*.jar"  | tr '\n' ':')
-CP="sdk/android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar"
+# kotlin-stdlib is committed in libs/ now (the workflow used to download it into deps_jars,
+# which was the one step that could still die on a 429 from Maven Central), so keep it on the
+# compiler's classpath too: the dexer already picks it up through libs/*.jar
+KSTD=$(ls libs/kotlin-stdlib-*.jar 2>/dev/null | head -1)
+CP="sdk/android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar${KSTD:+:$KSTD}"
 rm -rf apkout /tmp/gen /tmp/cls3 && mkdir -p apkout /tmp/cls3
 
 echo "== toolchain"
