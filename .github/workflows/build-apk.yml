@@ -56,7 +56,22 @@ jobs:
             androidx.core:core:1.13.1 \
             androidx.recyclerview:recyclerview:1.3.2
           mkdir -p deps_jars
-          curl -sL -o deps_jars/kotlin-stdlib.jar https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar
+          # a failure of this single download used to kill the whole job: curl writes the error
+          # page into the file, and D8 then stops with "zip END header not found". So verify it
+          # is a real jar, retry, then fall back to the other official Maven host.
+          for url in https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar \
+                     https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar; do
+            for i in 1 2 3; do
+              if curl -fsSL -o deps_jars/kotlin-stdlib.jar "$url" && unzip -t deps_jars/kotlin-stdlib.jar > /dev/null 2>&1; then
+                echo "kotlin-stdlib: $(stat -c%s deps_jars/kotlin-stdlib.jar) bytes from $url"
+                break 2
+              fi
+              echo "kotlin-stdlib attempt $i from $url failed, retrying"
+              rm -f deps_jars/kotlin-stdlib.jar
+              sleep 5
+            done
+          done
+          unzip -t deps_jars/kotlin-stdlib.jar > /dev/null
 
       - name: Extract AAR resources and classes
         run: |
