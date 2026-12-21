@@ -125,14 +125,14 @@ jobs:
           # activity died on launch with NoClassDefFoundError: ComponentActivity$2.
           # verify_apk.py reads class_defs back out of every classes*.dex and walks the
           # superclass/interface graph, so a stale closure can never be published again.
-          for apk in apkout/*.apk; do
-            python3 verify_apk.py "$apk" \
-              'Landroidx/activity/ComponentActivity$2;' \
-              'Landroidx/lifecycle/LifecycleEventObserver;' \
-              'Landroidx/appcompat/app/AppCompatActivity;' \
-              'Landroidx/fragment/app/FragmentActivity;' \
-              'Lcom/ahmaeddev/studio/ide/MainActivity;'
-          done
+          # only the signed APK: apkout/base.apk is the resources-only aapt2 link output
+          # and holds no dex at all
+          python3 verify_apk.py apkout/AhmaedDevStudio-debug.apk \
+            'Landroidx/activity/ComponentActivity$2;' \
+            'Landroidx/lifecycle/LifecycleEventObserver;' \
+            'Landroidx/appcompat/app/AppCompatActivity;' \
+            'Landroidx/fragment/app/FragmentActivity;' \
+            'Lcom/ahmaeddev/studio/ide/MainActivity;' 
 
       - uses: actions/upload-artifact@v4
         if: always()
