@@ -118,6 +118,22 @@ jobs:
           head -20 build_apk.sh
           bash build_apk.sh
 
+      - name: Verify the dex really contains the needed classes
+        run: |
+          # a green build is not proof. The 1.0.0 APK built, signed and installed, yet
+          # androidx.activity:1.8.0 had shipped without LifecycleEventObserver, so the
+          # activity died on launch with NoClassDefFoundError: ComponentActivity$2.
+          # verify_apk.py reads class_defs back out of every classes*.dex and walks the
+          # superclass/interface graph, so a stale closure can never be published again.
+          for apk in apkout/*.apk; do
+            python3 verify_apk.py "$apk" \
+              'Landroidx/activity/ComponentActivity$2;' \
+              'Landroidx/lifecycle/LifecycleEventObserver;' \
+              'Landroidx/appcompat/app/AppCompatActivity;' \
+              'Landroidx/fragment/app/FragmentActivity;' \
+              'Lcom/ahmaeddev/studio/ide/MainActivity;'
+          done
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

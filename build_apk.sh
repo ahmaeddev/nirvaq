@@ -21,7 +21,7 @@ $BT/aapt2 compile --dir $SRC/res -o /tmp/res.zip
 rm -rf /tmp/aarres && mkdir -p /tmp/aarres
 for d in deps_res/*/res; do n=$(echo $d | cut -d/ -f2); $BT/aapt2 compile --dir $d -o /tmp/aarres/$n.zip 2>/dev/null || true; done
 $BT/aapt2 link -I sdk/android.jar --manifest /tmp/AM.xml -o apkout/base.apk --java /tmp/gen \
-  --min-sdk-version 28 --target-sdk-version 28 --version-code 40 --version-name 4.0.0 \
+  --min-sdk-version 28 --target-sdk-version 28 --version-code 41 --version-name 4.0.1 \
   -A $SRC/assets --auto-add-overlay --extra-packages $(python3 - <<'PY'
 import os,re,zipfile
 pk=[]
@@ -87,3 +87,12 @@ PATH=$JDK:$PATH $BT/apksigner sign --v1-signing-enabled true --v2-signing-enable
   --key-pass pass:android --ks-key-alias androiddebugkey --out AhmaedDevStudio-debug.apk aligned.apk
 PATH=$JDK:$PATH $BT/apksigner verify AhmaedDevStudio-debug.apk && echo "SIGNED OK"
 ls -la AhmaedDevStudio-debug.apk
+
+echo "== 6/6 verify - the dex must really contain what the app needs"
+cd "$ROOT"
+python3 verify_apk.py apkout/AhmaedDevStudio-debug.apk \
+  'Landroidx/activity/ComponentActivity$2;' \
+  'Landroidx/lifecycle/LifecycleEventObserver;' \
+  'Landroidx/appcompat/app/AppCompatActivity;' \
+  'Landroidx/fragment/app/FragmentActivity;' \
+  'Lcom/ahmaeddev/studio/ide/MainActivity;'

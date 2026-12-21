@@ -3,6 +3,13 @@
 
 Gradle does this; the on-device builder did not, which is why each new library revealed
 one more missing class at runtime. This walks pom.xml files and downloads the closure.
+
+Version conflict resolution has to compare versions as numbers. Compared as strings,
+"2.0.0" >= "2.6.2" is true, so the older artifact wins and the newer classes never
+arrive. That is exactly how androidx.activity:1.8.0 shipped without
+androidx.lifecycle.LifecycleEventObserver, and why the app died on launch with
+
+    NoClassDefFoundError: Failed resolution of: Landroidx/activity/ComponentActivity$2;
 """
 import os, re, subprocess, sys, urllib.request
 
@@ -20,15 +27,28 @@ JUNK = _re.compile(r"^(plexus|maven|org\.apache\.maven|org\.apache\.ant|org\.cod
                    r"opentest4j|apiguardian|log4j|avalon|classworlds|ant-|asm|org\.ow2|org\.mortbay|"
                    r"org\.sonatype|org\.eclipse\.aether|org\.parboiled|ant-contrib|net\.sf|org\.pegdown|"
                    r"logkit|javax\.mail|com\.sun|org\.apache\.geronimo|easymock|sun\.jdk|jdk)")
+def _vkey(v):
+    """2.6.2 -> (2, 6, 2). Versions must be compared as numbers, never as strings."""
+    return [int(x) if x.isdigit() else -1 for x in re.split(r"[.\-+]", v)]
+
+def is_pinned(v):
+    """A plain version, not a range or constraint ("[2.5.1]", "(1.6.1)", "[2.5.1,)").
+    A constraint names no artifact to fetch, and storing it in versions[] poisons
+    the conflict map for every later dependency of the same artifact."""
+    return bool(re.fullmatch(r"\d[\w.\-]*", v))
+
 def add(coord, scope="compile"):
     if scope in ("test", "provided"): return
     g, a, v = coord.split(":")
     if any(a.endswith(x) or x in a for x in SKIP): return
     if JUNK.match(a): return
     if a in ("kotlin-stdlib", "kotlin-stdlib-common", "annotations"): return
+    if not is_pinned(v):
+        print(f"skip {coord}  (version constraint, not a release)")
+        return
     # one version per artifact: keep the highest, the way Gradle resolves conflicts
     best = versions.get(a)
-    if best and best >= v: return
+    if best and _vkey(best) >= _vkey(v): return
     versions[a] = v
     if coord in seen: return
     seen.add(coord); queue.append(coord)
@@ -86,8 +106,6 @@ while queue:
 
 # post-download prune: the queue can fetch 2.1.0 before it learns 2.2.0 exists,
 # so keep only the highest version of each artifact on disk
-def _vkey(v):
-    return [int(x) if x.isdigit() else 0 for x in re.split(r"[.\-]", v)]
 by_artifact = {}
 for f in os.listdir(OUT):
     m = re.match(r"(.+?)-(\d[\w.\-]*?)\.(aar|jar)$", f)
@@ -100,3 +118,19 @@ for f in os.listdir(OUT):
     if f not in keep:
         os.remove(os.path.join(OUT, f))
 print(f"\n{len(os.listdir(OUT))} files in {OUT}/ after pruning older versions")
+
+# A stale transitive is invisible until the device throws NoClassDefFoundError, so state
+# the floor explicitly and fail here instead of shipping a broken APK.
+REQUIRED = {"activity": "1.8.0", "fragment": "1.3.6", "appcompat": "1.6.1",
+            "core": "1.13.1", "lifecycle-common": "2.6.2"}
+stale = []
+for art, want in REQUIRED.items():
+    have = by_artifact.get(art)
+    if have and _vkey(have[0]) >= _vkey(want):
+        print(f"ok       {art} {have[0]} (floor {want})")
+    else:
+        stale.append(f"{art}: have {have[0] if have else 'nothing'}, need >= {want}   # {by_artifact.get(art, ('', ''))[1]}")
+if stale:
+    print("\nclosure is stale, the APK would crash on launch:")
+    for x in stale: print("  " + x)
+    sys.exit(1)

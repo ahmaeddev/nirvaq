@@ -139,7 +139,8 @@ Full detail for every screen is in [`nirvaq/docs/README.md`](nirvaq/docs/README.
 | Tool | What it does |
 |---|---|
 | [`build_apk.sh`](build_apk.sh) | The 5-step build: (1) aapt2 compiles `res/`, compiles and overlays the dependency AAR resources and links with `--extra-packages`, (2) ECJ compiles `java/com`, `java/org`, `java/javax` plus the generated `R` classes, (3) D8 dexes the classes and all dependency jars, (4) packager: dex, `resources.arsc` stored uncompressed, jar resources, native libraries, then `zipalign`, (5) `apksigner` signs with v1 + v2 + v3 and verifies. |
-| [`resolve_deps.py`](resolve_deps.py) | Walks `pom.xml` files and downloads the **transitive** AAR/JAR closure from Google Maven and Maven Central into `deps/`. One version per artifact, highest wins, build-tool noise and `-compose` / `-testing` artifacts skipped, older duplicates pruned. |
+| [`resolve_deps.py`](resolve_deps.py) | Walks `pom.xml` files and downloads the **transitive** AAR/JAR closure from Google Maven and Maven Central into `deps/`. One version per artifact, highest wins, versions compared **as numbers** (`"2.0.0" >= "2.6.2"` is true as a string and silently keeps the older jar), version ranges and constraints (`[2.5.1]`, `[2.5.1,)`) skipped, build-tool noise and `-compose` / `-testing` artifacts skipped, older duplicates pruned, and a floor check on the runtime-critical libraries (`activity` ≥ 1.8.0, `fragment` ≥ 1.3.6, `appcompat` ≥ 1.6.1, `core` ≥ 1.13.1, `lifecycle-common` ≥ 2.6.2) that fails the closure instead of shipping it stale. |
+| [`verify_apk.py`](verify_apk.py) | Verifies the **built** APK instead of trusting the build. Reads `class_defs` out of every `classes*.dex`, asserts the entry point and the androidx classes are really defined, then walks the `androidx` / `com.google.android` / `com.ahmaeddev` / shizuku class graph and reports every superclass or interface that no dex defines. This is what a signed-but-broken APK needs: a successful build is not proof. Run by `build_apk.sh` as its final step and again by the workflow. |
 | [`deps_packages.txt`](deps_packages.txt) | The package list the closure starts from, including androidx, Material, ConstraintLayout, lifecycle and the `com.sun.jna` runtime the app's own engine needs. |
 | [`jarres.py`](jarres.py) | Copies the **non-class** resources of the dependency jars into a folder so they can be packed: ECJ's message bundles and parser tables, and the service files of JGit, SLF4J, R8 and apksig. Without them the on-device compiler dies at build time with a missing-resource error. |
 | [`libs/`](libs) | The jars are committed, so the build never depends on Maven being reachable: **ECJ** 3.26.0, **R8/D8** 8.2.42, **apksig** 8.2.2, **Eclipse JGit** 5.13.0, **SLF4J** 1.7.36 (api + nop) and **Shizuku** api + provider 13.1.5. |
@@ -207,7 +208,7 @@ curl -sL -o deps_jars/kotlin-stdlib.jar \
 bash build_apk.sh
 ```
 
-The script prints its five steps and finishes with `SIGNED OK`; the result is `apkout/AhmaedDevStudio-debug.apk`. Builds are debug-signed with a keystore generated on the spot, so each run produces a different signature.
+The script prints its steps, finishes with `SIGNED OK`, and then verifies the APK it just produced: step 6 reads the dex back and must print `VERIFY: PASS` before the build is called good. The result is `apkout/AhmaedDevStudio-debug.apk`. Builds are debug-signed with a keystore generated on the spot, so each run produces a different signature.
 
 ---
 
@@ -277,6 +278,7 @@ nirvaq/                   the Android app and its own tooling
 | A library download fails | Check the connection, then remove or fix the dependency in **Libraries** |
 | The new APK will not install over an old one | Uninstall the old build first: each run is signed with a fresh debug keystore |
 | CI fails at dexing | Make sure the run pinned JDK 17, and that `libs/*.jar` still pass `unzip -t` |
+| The installed app crashes right after launch with `NoClassDefFoundError: Failed resolution of: Landroidx/activity/ComponentActivity$2;` | A transitive library in the closure is older than what the app was compiled against, so `androidx.activity` cannot resolve its `LifecycleEventObserver` interface and ART refuses to load the activity. Re-run `resolve_deps.py` and check it prints `ok lifecycle-common 2.6.2 (floor 2.6.2)`; then run `python3 verify_apk.py apkout/*.apk` and only install when it prints `VERIFY: PASS` |
 
 ---
 
