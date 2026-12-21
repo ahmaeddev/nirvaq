@@ -127,30 +127,43 @@ jobs:
           # activity died on launch with NoClassDefFoundError: ComponentActivity$2.
           # verify_apk.py reads class_defs back out of every classes*.dex and walks the
           # superclass/interface graph, so a stale closure can never be published again.
-          # only the signed APK: apkout/base.apk is the resources-only aapt2 link output
-          # and holds no dex at all
-          python3 verify_apk.py apkout/AhmaedDevStudio-debug.apk \
-            'Landroidx/activity/ComponentActivity$2;' \
-            'Landroidx/lifecycle/LifecycleEventObserver;' \
-            'Landroidx/appcompat/app/AppCompatActivity;' \
-            'Landroidx/fragment/app/FragmentActivity;' \
-            'Lcom/ahmaeddev/studio/ide/MainActivity;' 
+          # build_apk.sh leaves nothing else in apkout/: the aapt2 link output and the
+          # unsigned/aligned stages are deleted, so every file here is already signed.
+          set -e
+          for apk in apkout/*.apk; do
+            echo "== $apk"
+            python3 verify_apk.py "$apk" \
+              'Landroidx/activity/ComponentActivity$2;' \
+              'Landroidx/lifecycle/LifecycleEventObserver;' \
+              'Landroidx/appcompat/app/AppCompatActivity;' \
+              'Landroidx/fragment/app/FragmentActivity;' \
+              'Lcom/ahmaeddev/studio/ide/MainActivity;'
+          done
 
-      - name: Attach the APK to the release
+      - name: Checksums
+        run: |
+          cd apkout
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish the signed APKs to the release
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # publishing is best effort: a read-only token must never fail a green build,
-          # and only the artifact that passed the check above is ever published.
-          ver=$(sed -n 's/.*--version-name \([0-9.]*\) .*/\1/p' build_apk.sh | head -1)
+          # and only the APKs that passed the check above are ever published.
+          ver=$(sed -n 's/^VNAME=//p' build_apk.sh | head -1)
           echo "publishing v$ver"
-          cp apkout/AhmaedDevStudio-debug.apk "nirvaq-$ver.apk"
-          gh release upload "v$ver" "nirvaq-$ver.apk" --clobber
+          gh release view "v$ver" > /dev/null 2>&1 || \
+            gh release create "v$ver" --title "Nirvaq v$ver" --notes-file RELEASE_NOTES.md
+          gh release upload "v$ver" apkout/*.apk apkout/SHA256SUMS.txt --clobber
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nirvaq-expressive-apk
-          path: apkout/*.apk
+          name: nirvaq-signed-apks
+          path: |
+            apkout/*.apk
+            apkout/SHA256SUMS.txt
           if-no-files-found: warn

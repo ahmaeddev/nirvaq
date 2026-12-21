@@ -67,13 +67,28 @@ Nirvaq is Arabic-first: the interface is fully translated and the layout mirrors
 
 ## ⬇️ Download
 
-Get the newest APK from the **[Releases](../../releases)** page. The file is named `nirvaq-<version>.apk`.
+Get the newest build from the **[Releases](../../releases)** page. Each release ships **one signed APK per CPU**,
+plus a universal APK, and a `SHA256SUMS.txt` next to them:
+
+| File | Install it on |
+|---|---|
+| `nirvaq-<version>-arm64-v8a.apk` | current 64-bit ARM phones and tablets |
+| `nirvaq-<version>-armeabi-v7a.apk` | older 32-bit ARM phones |
+| `nirvaq-<version>-x86.apk` | x86 emulators and 32-bit x86 tablets |
+| `nirvaq-<version>-x86_64.apk` | x86_64 emulators |
+| `nirvaq-<version>-universal.apk` | any of the four, when you are not sure |
+
+The APKs are not identical files: they all carry the same ten `classes*.dex`, the resources, `android.jar` and
+the Java compiler, but each one ships only the native tools (`aapt2`, `aidl`, `busybox`, `dexdump`, `zipalign`,
+and `proot` on 32-bit ARM) that the CPU it is named after can execute. Every one of them is signed with
+`apksigner` (v1 + v2 + v3) and verified before it is published.
 
 1. Open the **Releases** page (or the **Releases** section on the right of the repository home page).
-2. Under the newest release, download the `.apk` from **Assets**.
-3. Open the file on the phone and allow *Install unknown apps* for your browser or file manager when Android asks.
-4. Launch Nirvaq and grant **All files access** (projects live in shared storage so any file manager can reach them).
-5. Tap **＋ → New project → ▶ Run** and the finished `<Project_Name>.apk` appears inside the project folder.
+2. Pick the APK for your device from **Assets** — `nirvaq-<version>-universal.apk` if you are not sure.
+3. Uninstall any older Nirvaq build first: each run generates its own debug keystore, so a new build cannot update an older install in place.
+4. Open the file on the phone and allow *Install unknown apps* for your browser or file manager when Android asks.
+5. Launch Nirvaq and grant **All files access** (projects live in shared storage so any file manager can reach them).
+6. Tap **＋ → New project → ▶ Run** and the finished `<Project_Name>.apk` appears inside the project folder.
 
 > If you already have an older Nirvaq build installed, uninstall it first. The pipeline generates a fresh debug keystore per run, so two builds are not signed with the same key and cannot update each other.
 
@@ -138,13 +153,13 @@ Full detail for every screen is in [`nirvaq/docs/README.md`](nirvaq/docs/README.
 
 | Tool | What it does |
 |---|---|
-| [`build_apk.sh`](build_apk.sh) | The 5-step build: (1) aapt2 compiles `res/`, compiles and overlays the dependency AAR resources and links with `--extra-packages`, (2) ECJ compiles `java/com`, `java/org`, `java/javax` plus the generated `R` classes, (3) D8 dexes the classes and all dependency jars, (4) packager: dex, `resources.arsc` stored uncompressed, jar resources, native libraries, then `zipalign`, (5) `apksigner` signs with v1 + v2 + v3 and verifies. |
+| [`build_apk.sh`](build_apk.sh) | The build, in seven steps: (1) aapt2 compiles `res/`, compiles and overlays the dependency AAR resources and links with `--extra-packages`, (2) ECJ compiles `java/com`, `java/org`, `java/javax` plus the generated `R` classes, (3) D8 dexes the classes and all dependency jars, (4) packaging: dex, `resources.arsc` stored uncompressed, jar resources, and one APK per ABI plus a universal one, then `zipalign -p`, (5) `apksigner` signs every APK with v1 + v2 + v3 and verifies the signature of each, (6) `verify_apk.py` audits the dex of every APK, (7) the intermediates are deleted. The version it stamps comes from its `VCODE` / `VNAME` lines. |
 | [`resolve_deps.py`](resolve_deps.py) | Walks `pom.xml` files and downloads the **transitive** AAR/JAR closure from Google Maven and Maven Central into `deps/`. One version per artifact, highest wins, versions compared **as numbers** (`"2.0.0" >= "2.6.2"` is true as a string and silently keeps the older jar), version ranges and constraints (`[2.5.1]`, `[2.5.1,)`) skipped, build-tool noise and `-compose` / `-testing` artifacts skipped, older duplicates pruned, and a floor check on the runtime-critical libraries (`activity` ≥ 1.8.0, `fragment` ≥ 1.3.6, `appcompat` ≥ 1.6.1, `core` ≥ 1.13.1, `lifecycle-common` ≥ 2.6.2) that fails the closure instead of shipping it stale. |
 | [`verify_apk.py`](verify_apk.py) | Verifies the **built** APK instead of trusting the build. Reads `class_defs` out of every `classes*.dex`, asserts the entry point and the androidx classes are really defined, then walks the `androidx` / `com.google.android` / `com.ahmaeddev` / shizuku class graph and reports every superclass or interface that no dex defines. This is what a signed-but-broken APK needs: a successful build is not proof. Run by `build_apk.sh` as its final step and again by the workflow. |
 | [`deps_packages.txt`](deps_packages.txt) | The package list the closure starts from, including androidx, Material, ConstraintLayout, lifecycle and the `com.sun.jna` runtime the app's own engine needs. |
 | [`jarres.py`](jarres.py) | Copies the **non-class** resources of the dependency jars into a folder so they can be packed: ECJ's message bundles and parser tables, and the service files of JGit, SLF4J, R8 and apksig. Without them the on-device compiler dies at build time with a missing-resource error. |
 | [`libs/`](libs) | The jars are committed, so the build never depends on Maven being reachable: **ECJ** 3.26.0, **R8/D8** 8.2.42, **apksig** 8.2.2, **Eclipse JGit** 5.13.0, **SLF4J** 1.7.36 (api + nop) and **Shizuku** api + provider 13.1.5. |
-| [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) | CI. On every push to `main` (or manually): pins **JDK 17** (a newer JDK makes ECJ emit a class version D8 refuses), installs **build-tools;34.0.0** and **platforms;android-34**, checks every committed jar, resolves the closure, extracts AAR resources and classes, dedupes jars, runs `build_apk.sh` and uploads the `nirvaq-expressive-apk` artifact. |
+| [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) | CI. On every push to `main` (or manually): pins **JDK 17** (a newer JDK makes ECJ emit a class version D8 refuses), installs **build-tools;34.0.0** and **platforms;android-34**, checks every committed jar, resolves the closure, extracts AAR resources and classes, dedupes jars, runs `build_apk.sh`, re-verifies every signed APK with `verify_apk.py`, writes `SHA256SUMS.txt`, uploads the `nirvaq-signed-apks` artifact and attaches the same APKs to the release tagged `v<version>`. |
 
 ### Inside the app (build your own APK on the phone)
 
@@ -175,13 +190,13 @@ res/ + AndroidManifest.xml ──aapt2──▶ resources ─┴─▶ package �
 - The same five steps run in two places: `build_apk.sh` in CI builds **this** app, and the build engine inside the app (`com.ahmaeddev.studio.build`) builds **your** projects on the device.
 - Builds are incremental. Compiled resources are reused, unchanged Java files are skipped, and dex results are cached; a stale cache is retried once with a clean cache by itself.
 - `targetSdk` is 28 on purpose: Android 10+ blocks executing binaries from app storage for newer targets, and the app has to run `aapt2`. It also keeps plain file access to the projects folder.
-- The app is split across ten dex files and carries the toolchain (about 26 MB of `android.jar` plus the native tools), which is why the APK is around 90 MB.
+- The app is split across ten dex files and carries the toolchain (about 26 MB of `android.jar` plus the native tools). That is why a single APK holding all four ABIs is around 85 MB, while a per-ABI APK is 50–55 MB: the native tools are the only part that differs.
 
 ---
 
 ## 🚀 Build this repository
 
-**GitHub Actions, the way this repository does it.** Push a commit to `main` and the included workflow builds a signed APK; open **Actions → Build APK → Run workflow** to build without a commit. When the run is green, download the **`nirvaq-expressive-apk`** artifact from the run page.
+**GitHub Actions, the way this repository does it.** Push a commit to `main` and the included workflow builds, verifies and publishes the APKs; open **Actions → Build APK → Run workflow** to build without a commit. When the run is green, download the **`nirvaq-signed-apks`** artifact from the run page — it holds the five signed APKs and their checksums — and the same files are attached to the release tagged `v<version>`.
 
 **On a machine or in a container.** You need JDK 17 and an Android SDK with `build-tools;34.0.0` and `platforms;android-34`, plus Python 3 for the helper scripts:
 
@@ -208,7 +223,17 @@ curl -sL -o deps_jars/kotlin-stdlib.jar \
 bash build_apk.sh
 ```
 
-The script prints its steps, finishes with `SIGNED OK`, and then verifies the APK it just produced: step 6 reads the dex back and must print `VERIFY: PASS` before the build is called good. The result is `apkout/AhmaedDevStudio-debug.apk`. Builds are debug-signed with a keystore generated on the spot, so each run produces a different signature.
+The script prints its steps, signs every APK and then verifies each one: step 6 reads the dex back and must print `VERIFY: PASS` before the build is called good, and step 7 deletes the intermediates (`base.apk`, the unsigned and aligned stages) so `apkout/` holds signed APKs only:
+
+```
+apkout/nirvaq-4.0.1-universal.apk      ~85 MB   all four ABIs
+apkout/nirvaq-4.0.1-arm64-v8a.apk      ~54 MB
+apkout/nirvaq-4.0.1-armeabi-v7a.apk    ~51 MB
+apkout/nirvaq-4.0.1-x86.apk            ~55 MB
+apkout/nirvaq-4.0.1-x86_64.apk         ~54 MB
+```
+
+The version and the file names come from the `VCODE` / `VNAME` lines at the top of `build_apk.sh`. Builds are debug-signed with a keystore generated on the spot, so each run produces a different signature.
 
 ---
 
@@ -277,6 +302,8 @@ nirvaq/                   the Android app and its own tooling
 | Projects are not visible, or saving fails | Grant **All files access** in Android's app settings |
 | A library download fails | Check the connection, then remove or fix the dependency in **Libraries** |
 | The new APK will not install over an old one | Uninstall the old build first: each run is signed with a fresh debug keystore |
+| The installed app still reports an old version (`1.0.0`) | `aapt2 link --version-code/--version-name` is ignored when the manifest already declares them, so a build can carry the manifest's old version while `build_apk.sh` prints the new one. Check with `aapt2 dump badging apkout/nirvaq-<version>-<abi>.apk \| head -1`; the script rewrites the manifest it links, so it must print the version from its `VNAME` line. |
+| Which of the five APKs do I install? | Pick the file for your CPU (`arm64-v8a` on current ARM phones, `armeabi-v7a` on older 32-bit ones), or `nirvaq-<version>-universal.apk`, which contains all four. |
 | CI fails at dexing | Make sure the run pinned JDK 17, and that `libs/*.jar` still pass `unzip -t` |
 | The installed app crashes right after launch with `NoClassDefFoundError: Failed resolution of: Landroidx/activity/ComponentActivity$2;` | A transitive library in the closure is older than what the app was compiled against, so `androidx.activity` cannot resolve its `LifecycleEventObserver` interface and ART refuses to load the activity. Re-run `resolve_deps.py` and check it prints `ok lifecycle-common 2.6.2 (floor 2.6.2)`; then run `python3 verify_apk.py apkout/*.apk` and only install when it prints `VERIFY: PASS` |
 
