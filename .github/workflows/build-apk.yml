@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -133,6 +135,18 @@ jobs:
             'Landroidx/appcompat/app/AppCompatActivity;' \
             'Landroidx/fragment/app/FragmentActivity;' \
             'Lcom/ahmaeddev/studio/ide/MainActivity;' 
+
+      - name: Attach the APK to the release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # publishing is best effort: a read-only token must never fail a green build,
+          # and only the artifact that passed the check above is ever published.
+          ver=$(sed -n 's/.*--version-name \([0-9.]*\) .*/\1/p' build_apk.sh | head -1)
+          echo "publishing v$ver"
+          cp apkout/AhmaedDevStudio-debug.apk "nirvaq-$ver.apk"
+          gh release upload "v$ver" "nirvaq-$ver.apk" --clobber
 
       - uses: actions/upload-artifact@v4
         if: always()
