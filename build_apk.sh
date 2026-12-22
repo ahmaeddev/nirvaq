@@ -3,12 +3,12 @@
 set -e
 cd "$(dirname "$0")"
 ROOT=$(pwd)
-JDK=/scratch/work/jdk-17.0.13+11/bin
-BT=/scratch/work/sdk/android-14
+JDK=/usr/lib/jvm/java-17-openjdk-amd64/bin
+BT=/tmp/w/sdk/android-14
 SRC=nirvaq/app/src/main
 # the version this build stamps, and the label the per-ABI APKs carry
-VCODE=41
-VNAME=4.0.1
+VCODE=42
+VNAME=4.0.2
 AARJARS=$(find deps_jars -name "*.jar"  | tr '\n' ':')
 # kotlin-stdlib is committed in libs/ now (the workflow used to download it into deps_jars,
 # which was the one step that could still die on a 429 from Maven Central), so keep it on the
@@ -17,7 +17,7 @@ KSTD=$(ls libs/kotlin-stdlib-*.jar 2>/dev/null | head -1)
 # androidx.annotation is not in the resolver closure: its POM publishes an empty aggregator
 # jar, while the interface calls use @NonNull, so the committed jar is compiled in from libs/.
 ANNO=$(ls libs/annotation-jvm-*.jar 2>/dev/null | head -1)
-CP="sdk/android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar${KSTD:+:$KSTD}${ANNO:+:$ANNO}"
+CP="android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar${KSTD:+:$KSTD}${ANNO:+:$ANNO}"
 rm -rf apkout /tmp/gen /tmp/cls3 && mkdir -p apkout /tmp/cls3
 
 echo "== toolchain"
@@ -36,7 +36,7 @@ $BT/aapt2 compile --dir $SRC/res -o /tmp/res.zip
 # library resources: a Material/ConstraintLayout widget needs its own attrs and styles at link time
 rm -rf /tmp/aarres && mkdir -p /tmp/aarres
 for d in deps_res/*/res; do n=$(echo $d | cut -d/ -f2); $BT/aapt2 compile --dir $d -o /tmp/aarres/$n.zip 2>/dev/null || true; done
-$BT/aapt2 link -I sdk/android.jar --manifest /tmp/AM.xml -o apkout/base.apk --java /tmp/gen \
+$BT/aapt2 link -I android.jar --manifest /tmp/AM.xml -o apkout/base.apk --java /tmp/gen \
   --min-sdk-version 28 --target-sdk-version 28 --version-code $VCODE --version-name $VNAME \
   -A $SRC/assets --auto-add-overlay --extra-packages $(python3 - <<'PY'
 import os,re,zipfile
@@ -65,7 +65,7 @@ echo "   classes: $(find /tmp/cls3 -name '*.class' | wc -l)  (javax: $(find /tmp
 
 echo "== 3/5 dex"
 env -u JAVA_TOOL_OPTIONS $JDK/java -Xmx950m -XX:MaxMetaspaceSize=192m -XX:CompressedClassSpaceSize=24m \
-  -cp $BT/lib/d8.jar com.android.tools.r8.D8 --lib sdk/android.jar --min-api 26 --output apkout --release \
+  -cp d8.jar com.android.tools.r8.D8 --lib android.jar --min-api 26 --output apkout --release \
   $(find /tmp/cls3 -name '*.class') \
   $(ls libs/*.jar 2>/dev/null) \
   $(find deps_jars -name "*.jar")

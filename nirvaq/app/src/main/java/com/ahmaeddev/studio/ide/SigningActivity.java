@@ -4,13 +4,9 @@ import com.ahmaeddev.studio.R;
 
 import android.content.Intent;
 import android.net.Uri;
-import android.provider.OpenableColumns;
-import android.database.Cursor;
 import android.widget.LinearLayout;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -270,29 +266,17 @@ public class SigningActivity extends SettingsBase {
         super.onActivityResult(req, res, data);
         if (req != REQ_KEYSTORE || res != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        String display = "keystore.p12";
-        try (Cursor cur = getContentResolver().query(uri, null, null, null, null)) {
-            if (cur != null && cur.moveToFirst()) {
-                int ix = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (ix >= 0 && cur.getString(ix) != null) display = cur.getString(ix);
-            }
-        } catch (Exception ignored) {
-            // the generic name stands
-        }
-        File dir = com.ahmaeddev.studio.build.Keystores.dir(this);
-        dir.mkdirs();
-        File out = new File(dir, freeName(dir, display));
-        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream os = new FileOutputStream(out)) {
-            if (in == null) throw new java.io.IOException("Could not open the file");
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        String display;
+        final File out;
+        try {
+            out = com.ahmaeddev.studio.core.FileUtil.copyFromUri(this, uri,
+                    com.ahmaeddev.studio.build.Keystores.dir(this));
         } catch (Exception e) {
-            out.delete();
             LogStore.e("Signing", "Keystore import failed", e);
             Ui.snack(this, "Could not read that file");
             return;
         }
+        display = out.getName();
         importParams(out, display);
     }
 
@@ -315,17 +299,4 @@ public class SigningActivity extends SettingsBase {
     }
 
     /** A name in this folder that nothing else uses, so an import cannot overwrite another key. */
-    private static String freeName(File dir, String wanted) {
-        String clean = wanted == null || wanted.trim().isEmpty() ? "keystore.p12" : wanted.trim().replaceAll("[^\\w.\\-]", "_");
-        String base = clean, ext = "";
-        int dot = clean.lastIndexOf('.');
-        if (dot > 0) {
-            base = clean.substring(0, dot);
-            ext = clean.substring(dot);
-        }
-        File f = new File(dir, clean);
-        int i = 1;
-        while (f.exists()) f = new File(dir, base + "-" + i++ + ext);
-        return f.getName();
-    }
 }

@@ -144,6 +144,31 @@
             android:name=".ide.NdkActivity"
             android:exported="false"
             android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.DocsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.LinksActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <!-- the other end of a share: another app hands a file or a text over, this takes it in -->
+        <activity
+            android:name=".ide.ShareImportActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Nirvaq">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity>
 
         <!-- the build runs here, so leaving the app does not kill it -->
         <service

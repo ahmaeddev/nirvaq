@@ -82,10 +82,21 @@ public final class NdkToolchain {
      */
     public static final long XZ_LIMIT = 128L << 20;
 
-    /** The dictionary an entry's archive declares: its live header when reachable, else the recorded one. */
+    /**
+     * The dictionary an entry's archive declares: its live header when reachable, else the recorded one.
+     *
+     * <p>A header is only a hint. A connection that cannot be made from here at all (no network, a
+     * refused Range request, a broken reply) falls back to the dictionary recorded with the entry,
+     * which is what {@link #unpackProblem} then decides on, so a failed request never reaches the
+     * screen as a crash.</p>
+     */
     public static long dictOf(Entry e) throws IOException {
-        long d = TarExtract.xzDictionary(Net.peek(e.url, 4096));
-        return d > 0 ? d : e.dict;
+        try {
+            long d = TarExtract.xzDictionary(Net.peek(e.url, 4096));
+            return d > 0 ? d : e.dict;
+        } catch (IOException | RuntimeException ex) {
+            return e.dict;
+        }
     }
 
     /**
@@ -99,7 +110,7 @@ public final class NdkToolchain {
         long dict;
         try {
             dict = dictOf(e);
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             dict = e.dict;
         }
         if (dict <= 0 || dict <= XZ_LIMIT) return null;

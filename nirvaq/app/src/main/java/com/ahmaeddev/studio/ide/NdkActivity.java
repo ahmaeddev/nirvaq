@@ -145,7 +145,7 @@ public class NdkActivity extends SettingsBase {
                     Ui.snack(this, "Toolchain installed");
                     build();
                 });
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException ex) {
                 LogStore.w("NDK", "Install failed: " + ex.getMessage());
                 final String msg = ex.getMessage();
                 main.post(() -> {

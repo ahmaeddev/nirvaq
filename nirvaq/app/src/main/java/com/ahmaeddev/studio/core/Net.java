@@ -13,7 +13,22 @@ public final class Net {
 
     public interface Progress { void onBytes(long done, long total); }
 
+    /**
+     * Request settings that have to be in place before the connection is used.
+     *
+     * <p>A {@code HttpURLConnection} refuses any further header once the request has been sent
+     * ("cannot set request property after connection is made"), and the redirect walk below reads the
+     * response code, so a header set after {@link #open} would always throw. Callers that need a
+     * header (a {@code Range} to resume, a POST body) hand it over here and it is applied on every hop
+     * before the request goes out.</p>
+     */
+    public interface Tune { void on(HttpURLConnection c); }
+
     private static HttpURLConnection open(String url) throws IOException {
+        return open(url, null);
+    }
+
+    private static HttpURLConnection open(String url, Tune tune) throws IOException {
         String cur = url;
         for (int hop = 0; hop < 8; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
@@ -21,6 +36,7 @@ public final class Net {
             c.setReadTimeout(60000);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "AhmaedDev Studio/1.0 (Android)");
+            if (tune != null) tune.on(c);
             int code = c.getResponseCode();
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 String loc = c.getHeaderField("Location");
@@ -72,10 +88,14 @@ public final class Net {
      */
     public static boolean download(String url, File out, Progress p, boolean resume) throws IOException {
         if (!resume || out.length() <= 0) return download(url, out, p);
-        HttpURLConnection c = open(url);
-        long have = out.length();
+        final long have0 = out.length();
+        HttpURLConnection c = open(url, new Tune() {
+            @Override public void on(HttpURLConnection conn) {
+                conn.setRequestProperty("Range", "bytes=" + have0 + "-");
+            }
+        });
+        long have = have0;
         try {
-            c.setRequestProperty("Range", "bytes=" + have + "-");
             int code = c.getResponseCode();
             if (code == 404 || code == 403 || code == 410) return false;
             if (code == 200) { c.disconnect(); out.delete(); return download(url, out, p); }
@@ -113,9 +133,13 @@ public final class Net {
      * so a server that ignores Range still only costs a few kilobytes.</p>
      */
     public static byte[] peek(String url, int bytes) throws IOException {
-        HttpURLConnection c = open(url);
+        final int n0 = bytes;
+        HttpURLConnection c = open(url, new Tune() {
+            @Override public void on(HttpURLConnection conn) {
+                conn.setRequestProperty("Range", "bytes=0-" + (n0 - 1));
+            }
+        });
         try {
-            c.setRequestProperty("Range", "bytes=0-" + (bytes - 1));
             int code = c.getResponseCode();
             if (code != 200 && code != 206) throw new IOException("HTTP " + code + " for " + url);
             try (InputStream in = c.getInputStream()) {
@@ -124,6 +148,9 @@ public final class Net {
                 while (off < bytes && (n = in.read(buf, off, bytes - off)) > 0) off += n;
                 return java.util.Arrays.copyOf(buf, off);
             }
+        } catch (IllegalStateException e) {
+            throw new IOException("The request to " + url + " was refused before it could be sent ("
+                    + e.getMessage() + "). The address cannot be read from here.", e);
         } finally {
             c.disconnect();
         }
@@ -131,20 +158,21 @@ public final class Net {
 
     /** A POST with the given header pairs ("Name", "value", ...) and body; the reply as text. */
     public static String post(String url, String[] headers, String body) throws IOException {
-        HttpURLConnection c = open(url);
+        final IOException[] fail = new IOException[1];
+        HttpURLConnection c = open(url, new Tune() {
+            @Override public void on(HttpURLConnection conn) {
+                try {
+                    send(conn, headers, body, "application/json");
+                } catch (IOException e) {
+                    fail[0] = e;
+                }
+            }
+        });
+        if (fail[0] != null) {
+            c.disconnect();
+            throw fail[0];
+        }
         try {
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            c.setRequestProperty("Accept", "application/json");
-            if (headers != null) {
-                for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
-            }
-            byte[] out = body.getBytes("UTF-8");
-            c.setFixedLengthStreamingMode(out.length);
-            try (OutputStream os = c.getOutputStream()) {
-                os.write(out);
-            }
             int code = c.getResponseCode();
             InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
             String text = in == null ? "" : new String(FileUtil.readAll(in), "UTF-8");
@@ -162,20 +190,21 @@ public final class Net {
      * with server-sent events, so a caller sees the answer grow instead of waiting for the end.
      */
     public static int postStream(String url, String[] headers, String body, Line sink) throws IOException {
-        HttpURLConnection c = open(url);
+        final IOException[] fail = new IOException[1];
+        HttpURLConnection c = open(url, new Tune() {
+            @Override public void on(HttpURLConnection conn) {
+                try {
+                    send(conn, headers, body, "text/event-stream");
+                } catch (IOException e) {
+                    fail[0] = e;
+                }
+            }
+        });
+        if (fail[0] != null) {
+            c.disconnect();
+            throw fail[0];
+        }
         try {
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            c.setRequestProperty("Accept", "text/event-stream");
-            if (headers != null) {
-                for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
-            }
-            byte[] out = body.getBytes("UTF-8");
-            c.setFixedLengthStreamingMode(out.length);
-            try (OutputStream os = c.getOutputStream()) {
-                os.write(out);
-            }
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) {
                 InputStream in = c.getErrorStream();
@@ -190,6 +219,84 @@ public final class Net {
                 }
             }
             return code;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Writes a POST body into a connection that is still open for headers. */
+    private static void send(HttpURLConnection c, String[] headers, String body, String accept) throws IOException {
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        c.setRequestProperty("Accept", accept);
+        if (headers != null) {
+            for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
+        }
+        byte[] out = body.getBytes("UTF-8");
+        c.setFixedLengthStreamingMode(out.length);
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(out);
+        }
+    }
+
+    /** What a link check needs: the status, the real length and where the request ended up. */
+    public static final class Head {
+        public final int code;
+        public final long length;
+        public final String type;
+        public final String url;
+        public final long ms;
+
+        Head(int code, long length, String type, String url, long ms) {
+            this.code = code;
+            this.length = length;
+            this.type = type;
+            this.url = url;
+            this.ms = ms;
+        }
+
+        public boolean ok() { return code >= 200 && code < 400; }
+
+        public String text() {
+            return (ok() ? "HTTP " + code : "failed \u00B7 HTTP " + code)
+                    + (length > 0 ? " \u00B7 " + FileUtil.human(length) : "")
+                    + (type != null && !type.isEmpty() ? " \u00B7 " + type : "")
+                    + " \u00B7 " + ms + " ms";
+        }
+    }
+
+    /**
+     * Asks a URL for its headers only.
+     *
+     * <p>The request asks for the single byte {@code 0-0}, so a server that honours {@code Range}
+     * answers 206 with a one-byte body and the full size in {@code Content-Range}; the body is
+     * dropped without being read. This is how the link checker and the repository tester ask
+     * "does this answer, and how big is it" without paying for the file.</p>
+     */
+    public static Head head(String url) throws IOException {
+        long t0 = System.currentTimeMillis();
+        final HttpURLConnection c = open(url, new Tune() {
+            @Override public void on(HttpURLConnection conn) {
+                conn.setRequestProperty("Range", "bytes=0-0");
+            }
+        });
+        try {
+            int code = c.getResponseCode();
+            long len = -1;
+            String cr = c.getHeaderField("Content-Range");
+            if (cr != null) {
+                int i = cr.lastIndexOf('/');
+                if (i > 0) {
+                    String tail = cr.substring(i + 1).trim();
+                    if (tail.matches("\\d+")) len = Long.parseLong(tail);
+                }
+            }
+            if (len < 0) {
+                long cl = c.getContentLengthLong();
+                if (cl > 0 && !"bytes=0-0".equals(c.getHeaderField("Range"))) len = cl;
+            }
+            return new Head(code, len, c.getContentType(), c.getURL().toString(), System.currentTimeMillis() - t0);
         } finally {
             c.disconnect();
         }

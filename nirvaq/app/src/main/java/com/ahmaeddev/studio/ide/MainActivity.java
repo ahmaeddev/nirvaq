@@ -44,7 +44,7 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         super.attachBaseContext(Locales.wrap(base));
     }
 
-    private static final int M_TERMINAL = 1, M_SDK = 2, M_LIB = 3, M_DEVICE = 4, M_NOTIF = 5, M_LOGS = 99, M_THEME = 6, M_SETTINGS = 7;
+    private static final int M_TERMINAL = 1, M_SDK = 2, M_LIB = 3, M_DEVICE = 4, M_NOTIF = 5, M_LOGS = 99, M_THEME = 6, M_SETTINGS = 7, M_DOCS = 8, M_LINKS = 9;
     private static final int A_OPEN = 1, A_BUILD = 2, A_RENAME = 3, A_REMOVE = 4, A_SETTINGS = 5, A_AAR = 6, A_JAR = 7;
 
     private ProjectRepo repo;
@@ -274,6 +274,8 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                 new Sheets.Item(M_TERMINAL, R.drawable.ic_term, "Terminal"),
                 new Sheets.Item(M_SDK, R.drawable.ic_android, "SDK Manager"),
                 new Sheets.Item(M_LIB, R.drawable.ic_book, "Library Manager"),
+                new Sheets.Item(M_DOCS, R.drawable.ic_docs, "Project docs"),
+                new Sheets.Item(M_LINKS, R.drawable.ic_cloud, "Download sources"),
                 new Sheets.Item(M_DEVICE, R.drawable.ic_phone, "Device Manager"),
                 new Sheets.Item(M_NOTIF, R.drawable.ic_bell, "Notifications"),
                 new Sheets.Item(M_LOGS, R.drawable.ic_history, "Logs"),
@@ -295,6 +297,12 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                     break;
                 case M_LIB:
                     startActivity(new Intent(this, LibraryManagerActivity.class));
+                    break;
+                case M_DOCS:
+                    startActivity(new Intent(this, DocsActivity.class));
+                    break;
+                case M_LINKS:
+                    startActivity(new Intent(this, LinksActivity.class));
                     break;
                 case M_DEVICE:
                     startActivity(new Intent(this, DeviceManagerActivity.class));

@@ -22,6 +22,12 @@ public final class Shell {
     private static final String PROOT_DEB_URL =
             "https://mirrors.in2.sahilister.net/termux/termux-main/pool/main/p/proot/proot_5.1.107.105_arm.deb";
 
+    /** The rootfs this terminal installs, for screens that check whether it is still reachable. */
+    public static String rootfsUrl() { return ROOTFS_URL; }
+
+    /** The proot package this terminal installs, for the same check. */
+    public static String prootUrl() { return PROOT_DEB_URL; }
+
     /** Lines arrive on a background thread; {@code null} with {@link #DONE} means "command finished". */
     public interface Sink {
         void line(String text, int kind);
@@ -85,7 +91,7 @@ public final class Shell {
     }
 
     /** bash inside a rootfs: /bin/bash, or usr/bin/bash when /bin is a merged-usr symlink. */
-    private static String shellIn(File root) {
+    public static String shellIn(File root) {
         for (String p : new String[]{"bin/bash", "usr/bin/bash", "bin/sh", "usr/bin/sh"}) {
             if (new File(root, p).isFile()) return "/" + p;
         }

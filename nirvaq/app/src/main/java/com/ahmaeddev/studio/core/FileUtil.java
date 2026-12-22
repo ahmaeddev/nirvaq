@@ -18,6 +18,54 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 public final class FileUtil {
+
+    /**
+     * A name no file in the folder has yet: {@code keystore.p12} becomes {@code keystore-1.p12}.
+     * Characters a file name should not carry are folded to {@code _} first.
+     */
+    public static String freeName(File dir, String wanted, String fallback) {
+        String clean = wanted == null || wanted.trim().isEmpty() ? fallback : wanted.trim().replaceAll("[^\\w.\\-]", "_");
+        String base = clean, ext = "";
+        int dot = clean.lastIndexOf('.');
+        if (dot > 0) {
+            base = clean.substring(0, dot);
+            ext = clean.substring(dot);
+        }
+        File f = new File(dir, clean);
+        int i = 1;
+        while (f.exists()) f = new File(dir, base + "-" + i++ + ext);
+        return f.getName();
+    }
+
+    /**
+     * Copies a {@code content://} document into a folder, under the name the provider reports.
+     * Returns the file written; throws when the document cannot be read, so the caller can say so
+     * instead of leaving a half written file behind.
+     */
+    public static File copyFromUri(android.content.Context c, android.net.Uri uri, File dir) throws IOException {
+        String display = null;
+        try (android.database.Cursor cur = c.getContentResolver().query(uri, null, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                int ix = cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (ix >= 0) display = cur.getString(ix);
+            }
+        } catch (Exception ignored) {
+            // the provider does not answer column queries; the fallback name stands
+        }
+        dir.mkdirs();
+        File out = new File(dir, freeName(dir, display, "document"));
+        try (InputStream in = c.getContentResolver().openInputStream(uri);
+             OutputStream os = new FileOutputStream(out)) {
+            if (in == null) throw new IOException("The document cannot be opened");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        } catch (IOException e) {
+            out.delete();
+            throw e;
+        }
+        return out;
+    }
     private FileUtil() {}
 
     public static String readText(File f) throws IOException {

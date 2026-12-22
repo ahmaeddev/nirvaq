@@ -82,6 +82,48 @@ public final class Maven {
         Prefs.s("repos", a.toString());
     }
 
+    /**
+     * Marker artifacts a repository test downloads a byte of.
+     *
+     * <p>A repository is a prefix, not a page: the root answers 404 on Google's Maven mirror and a
+     * redirect on the Gradle Plugin Portal, so "does it answer" has to be asked with a real path.
+     * These two markers cover the two families this app meets, javax.inject (Maven Central and
+     * anything proxy-ing it) and the Android Gradle plugin (Google's maven2), and only the first
+     * byte of each is requested.</p>
+     */
+    private static final String[] MARKERS = {
+            "javax/inject/javax.inject/1/javax.inject-1.pom",
+            "com/android/tools/build/gradle/8.2.2/gradle-8.2.2.pom",
+    };
+
+    /**
+     * Asks one repository whether it still serves artifacts, without downloading a library.
+     *
+     * <p>Blocking: call it off the main thread. The answer is the text a row shows, so it says what
+     * was asked rather than a bare "ok".</p>
+     */
+    public static String probe(Repo r) {
+        String last = "no answer";
+        for (String m : MARKERS) {
+            try {
+                com.ahmaeddev.studio.core.Net.Head h = com.ahmaeddev.studio.core.Net.head(r.url + m);
+                last = h.text();
+                if (h.ok()) {
+                    return "answered \u00B7 " + h.text() + " \u00B7 served " + m.substring(m.lastIndexOf('/') + 1);
+                }
+            } catch (IOException e) {
+                last = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+        }
+        try {
+            com.ahmaeddev.studio.core.Net.Head root = com.ahmaeddev.studio.core.Net.head(r.url);
+            return root.ok() ? "answered at the repository root \u00B7 " + root.text()
+                    : "no answer \u00B7 " + root.text() + " for the test artifacts";
+        } catch (IOException e) {
+            return "no answer \u00B7 " + (e.getMessage() == null ? e.toString() : e.getMessage());
+        }
+    }
+
     public static void addRepo(String name, String url) {
         List<Repo> r = repos();
         r.add(new Repo(name, url, true, true));
