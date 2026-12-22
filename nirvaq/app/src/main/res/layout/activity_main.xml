@@ -1,293 +1,129 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  NIRVAQ home screen — ported 1:1 from the HTML mockup.
-
-  Measured from the mockup (CSS px -> dp):
-    header      padding 10 top / 20 start / 8 end / 6 bottom, bar 48 high   -> 64dp total
-    logo        34x34, radius 10, accent fill, white mark
-    wordmark    22sp / weight 600 / letter-spacing -.3px
-    icon button 48x48 round, colour text2
-    search bar  48 high, 12 from each side, 6 from the bottom, surface + 1dp stroke, radius 12
-    action row  48 high, 20 from each side, 10 above / 6 below, 10 gap
-    primary     48 high, radius 12, accent, weight 500
-    square btns 48x48, radius 12, surface + 1dp stroke
-    list        headers are list items (item_header.xml), rows are item_project.xml
-
-  There is no bottom bar, no list/grid toggle and no banner in the mockup, so none here.
--->
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:animateLayoutChanges="true"
-    android:background="@color/ide_bg">
+    android:background="@color/bg">
 
-    <!-- ============================ header (mockup .top) ============================ -->
     <LinearLayout
-        android:id="@+id/chromeBar"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/ibRefresh"
-            style="@style/Widget.Bench.Icon"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:contentDescription="Refresh"
-            android:src="@drawable/ic_refresh"
-            app:tint="@color/ide_text" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:text="NIRVAQ IDE"
-            android:textColor="@color/ide_text"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/ibChromeSearch"
-            style="@style/Widget.Bench.Icon"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:contentDescription="Search"
-            android:src="@drawable/ic_search"
-            app:tint="@color/ide_text" />
-    </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/topBar"
-        android:layout_width="0dp"
-        android:layout_height="64dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:id="@+id/barRow"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_gravity="top"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="8dp">
+            android:layout_height="64dp">
 
-            <!-- logo tile: 34dp, radius 10, accent, white mark -->
-            <ImageView
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_logo_tile"
-                android:contentDescription="@string/app_name"
-                android:padding="6dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_nirvaq_mark"
-                app:tint="#ffffff" />
-
-            <TextView
-                android:id="@+id/tvBrand"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:letterSpacing="-0.01"
-                android:maxLines="1"
-                android:text="NIRVAQ"
-                android:textColor="@color/ide_text"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/ibSearchToggle"
-                style="@style/Widget.Bench.Icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/search"
-                app:srcCompat="@drawable/ic_search"
-                app:tint="@color/ide_text2" />
-
-            <ImageButton
-                android:id="@+id/ibMenu"
-                style="@style/Widget.Bench.Icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/app_menu"
-                app:srcCompat="@drawable/ic_more"
-                app:tint="@color/ide_text2" />
-        </LinearLayout>
-
-        <!-- the reveal field: same row position as .find, overlays the bar exactly -->
-        <LinearLayout
-            android:id="@+id/searchBar"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_gravity="bottom"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_search"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:visibility="gone">
-
-            <ImageButton
-                android:id="@+id/ibSearchBack"
-                style="@style/Widget.Bench.Icon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Back"
-                app:srcCompat="@drawable/ic_search_back"
-                app:tint="@color/ide_text2" />
-
-            <EditText
-                android:id="@+id/etSearch"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/topBar"
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:background="@null"
-                android:hint="Search projects"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1"
-                android:paddingStart="0dp"
-                android:paddingEnd="0dp"
-                android:singleLine="true"
-                android:textColor="@color/ide_text"
-                android:textColorHint="@color/ide_text2"
-                android:textSize="16sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="8dp">
 
-            <ImageButton
-                android:id="@+id/ibSearchClear"
-                style="@style/Widget.Bench.Icon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Clear"
-                app:srcCompat="@drawable/ic_search_close"
-                app:tint="@color/ide_text2" />
-        </LinearLayout>
-    </FrameLayout>
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_logo"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_logo_n" />
 
-    <!-- ==================== primary action + two square shortcuts ==================== -->
-    <LinearLayout
-        android:id="@+id/actionRow"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="20dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topBar">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.08"
+                    android:text="NIRVAQ"
+                    android:textColor="@color/text"
+                    android:textSize="16sp"
+                    app:fontFamily="@font/inter_bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/fabNew"
-            style="@style/Widget.Bench.Primary"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
+                <ImageButton
+                    android:id="@+id/btnSearch"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Search"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/text" />
+
+                <ImageButton
+                    android:id="@+id/btnMore"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="More"
+                    android:src="@drawable/ic_more"
+                    android:tint="@color/text" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/searchBar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/bg"
+                android:visibility="invisible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_search_field"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/searchBack"
+                        android:layout_width="44dp"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Back"
+                        android:src="@drawable/ic_back"
+                        android:tint="@color/text2" />
+
+                    <EditText
+                        android:id="@+id/searchField"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="Search projects"
+                        android:imeOptions="actionSearch"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/text"
+                        android:textColorHint="@color/text2"
+                        android:textCursorDrawable="@null"
+                        android:textSize="15sp" />
+
+                    <ImageButton
+                        android:id="@+id/searchClear"
+                        android:layout_width="44dp"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Clear"
+                        android:src="@drawable/ic_close"
+                        android:tint="@color/text2"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
+        </FrameLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:letterSpacing="0"
-            android:text="New project"
-            android:textAllCaps="false"
-            android:textSize="14sp"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_add"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconSize="20dp" />
-
-        <ImageButton
-            android:id="@+id/btnImportFolder"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/bg_sq_button"
-            android:contentDescription="@string/import_project"
-            android:padding="13dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_folder"
-            app:tint="@color/ide_text" />
-
-        <ImageButton
-            android:id="@+id/btnClone"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/bg_sq_button"
-            android:contentDescription="@string/clone_repository"
-            android:padding="13dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_git"
-            app:tint="@color/ide_text" />
+            android:clipToPadding="false"
+            android:paddingBottom="32dp"
+            android:overScrollMode="ifContentScrolls" />
     </LinearLayout>
-
-    <!-- ================================ project list ================================ -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/lvProjects"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:paddingBottom="24dp"
-        android:scrollbars="none"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/actionRow" />
-
-    <!-- mockup .empty: 48px of padding, centred, text2 -->
-    <LinearLayout
-        android:id="@+id/emptyView"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="48dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="48dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/actionRow">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="No projects found"
-            android:textColor="@color/ide_text2"
-            android:textSize="14sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNewEmpty"
-            style="@style/Widget.Bench.Primary"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginTop="20dp"
-            android:text="New project"
-            android:textAllCaps="false"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_add"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp" />
-    </LinearLayout>
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

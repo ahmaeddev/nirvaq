@@ -14,7 +14,10 @@ AARJARS=$(find deps_jars -name "*.jar"  | tr '\n' ':')
 # which was the one step that could still die on a 429 from Maven Central), so keep it on the
 # compiler's classpath too: the dexer already picks it up through libs/*.jar
 KSTD=$(ls libs/kotlin-stdlib-*.jar 2>/dev/null | head -1)
-CP="sdk/android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar${KSTD:+:$KSTD}"
+# androidx.annotation is not in the resolver closure: its POM publishes an empty aggregator
+# jar, while the interface calls use @NonNull, so the committed jar is compiled in from libs/.
+ANNO=$(ls libs/annotation-jvm-*.jar 2>/dev/null | head -1)
+CP="sdk/android.jar:${AARJARS}libs/shizuku-api-13.1.5.jar:libs/shizuku-provider-13.1.5.jar:libs/org.eclipse.jgit-5.13.0.202109080827-r.jar:libs/slf4j-api-1.7.36.jar:libs/slf4j-nop-1.7.36.jar:libs/ecj-3.26.0.jar:libs/r8-8.2.42.jar:libs/apksig-8.2.2.jar${KSTD:+:$KSTD}${ANNO:+:$ANNO}"
 rm -rf apkout /tmp/gen /tmp/cls3 && mkdir -p apkout /tmp/cls3
 
 echo "== toolchain"

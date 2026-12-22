@@ -67,7 +67,7 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -132,7 +132,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
                             android:background="@drawable/bg_btn_ghost"
-                            android:drawableStart="@drawable/ide_ic_image"
+                            android:drawableStart="@drawable/ic_image"
                             android:drawablePadding="8dp"
                             android:drawableTint="@color/text"
                             android:gravity="center_vertical"
@@ -173,7 +173,7 @@
             <EditText
                 android:id="@+id/pkg"
                 style="@style/InputText"
-                android:hint="com.example.myapp" android:fontFamily="monospace"
+                android:hint="com.example.myapp" app:fontFamily="@font/jbmono_regular"
                 android:inputType="textNoSuggestions" />
 
             <TextView
@@ -183,7 +183,7 @@
             <EditText
                 android:id="@+id/location"
                 style="@style/InputText"
-                android:hint="/storage/emulated/0/NirvaqProjects" android:fontFamily="monospace"
+                android:hint="/storage/emulated/0/NirvaqProjects" app:fontFamily="@font/jbmono_regular"
                 android:inputType="textNoSuggestions" />
 
             <TextView
@@ -196,7 +196,7 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -237,7 +237,7 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -303,7 +303,7 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -393,7 +393,7 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -426,7 +426,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
-                android:background="@drawable/ide_bg_btn_primary"
+                android:background="@drawable/bg_btn_primary"
                 android:gravity="center"
                 android:text="Create project"
                 android:textColor="@color/white"

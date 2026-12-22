@@ -1,7 +1,5 @@
 package com.ahmaeddev.studio.ide;
 
-import com.ahmaeddev.studio.R;
-
 import android.content.ContentResolver;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -70,29 +68,26 @@ public final class Icons {
         return b;
     }
 
-    /** True when this project already has a launcher icon of its own. */
-    public static boolean exists(Context c, String id) {
-        if (id == null) return false;
-        return file(c, id).isFile();
-    }
-
-    /** Moves a stored icon to another id (a new project gets a new id once the engine created it). */
-    public static void rename(Context c, String from, String to) {
-        if (from == null || to == null || from.equals(to)) return;
-        File src = file(c, from);
-        if (!src.isFile()) return;
-        Bitmap b = CACHE.get(from);
-        if (b == null) b = BitmapFactory.decodeFile(src.getAbsolutePath());
-        if (b != null) {
-            save(c, to, b);
-            src.delete();
-            CACHE.remove(from);
-        }
-    }
-
     public static void delete(Context c, String id) {
         CACHE.remove(id);
         File f = file(c, id);
         if (f.exists()) f.delete();
+    }
+
+    /** Deletes icon files that no project uses any more. @return how many were removed. */
+    public static int cleanup(Context c, java.util.Set<String> keepIds) {
+        File dir = new File(c.getFilesDir(), "icons");
+        File[] fs = dir.listFiles();
+        int n = 0;
+        if (fs != null) {
+            for (File f : fs) {
+                String id = f.getName().replace(".png", "");
+                if (!keepIds.contains(id) && f.delete()) {
+                    CACHE.remove(id);
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 }

@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:ellipsize="end"
-        android:fontFamily="monospace"
+        app:fontFamily="@font/jbmono_regular"
         android:maxLines="1"
         android:textColor="@color/text2"
         android:textSize="12sp"

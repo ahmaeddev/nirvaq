@@ -15,6 +15,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
@@ -44,7 +45,7 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
         int count;
         String name, pkg, time, lang, branch, status, glyph;
         int tile;
-        boolean hasIcon;
+        boolean hasIcon, compact, showPkg;
         long iconStamp;
 
         static Row header(String sub) {
@@ -87,12 +88,14 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
             r.glyph = p.glyph;
             r.hasIcon = p.hasIcon;
             r.iconStamp = p.iconStamp;
+            r.compact = Prefs.compact();
+            r.showPkg = Prefs.showPackage();
             return r;
         }
 
         boolean same(Row o) {
             return type == o.type && count == o.count && tile == o.tile && hasIcon == o.hasIcon
-                    && iconStamp == o.iconStamp
+                    && iconStamp == o.iconStamp && compact == o.compact && showPkg == o.showPkg
                     && Objects.equals(title, o.title) && Objects.equals(sub, o.sub)
                     && Objects.equals(name, o.name) && Objects.equals(pkg, o.pkg)
                     && Objects.equals(time, o.time) && Objects.equals(lang, o.lang)
@@ -103,12 +106,12 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
 
     private static final DiffUtil.ItemCallback<Row> DIFF = new DiffUtil.ItemCallback<Row>() {
         @Override
-        public boolean areItemsTheSame(Row a, Row b) {
+        public boolean areItemsTheSame(@NonNull Row a, @NonNull Row b) {
             return a.id.equals(b.id);
         }
 
         @Override
-        public boolean areContentsTheSame(Row a, Row b) {
+        public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) {
             return a.same(b);
         }
     };
@@ -125,23 +128,24 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
         return getItem(position).type;
     }
 
+    @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
         LayoutInflater in = LayoutInflater.from(parent.getContext());
         switch (type) {
             case HEADER:
-                return new HeaderVH(in.inflate(R.layout.ide_item_header, parent, false));
+                return new HeaderVH(in.inflate(R.layout.item_header, parent, false));
             case SECTION:
                 return new SectionVH(in.inflate(R.layout.item_section, parent, false));
             case EMPTY:
                 return new EmptyVH(in.inflate(R.layout.item_empty, parent, false));
             default:
-                return new ProjectVH(in.inflate(R.layout.ide_item_project, parent, false));
+                return new ProjectVH(in.inflate(R.layout.item_project, parent, false));
         }
     }
 
     @Override
-    public void onBindViewHolder(RecyclerView.ViewHolder h, int position) {
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) {
         Row r = getItem(position);
         if (h instanceof HeaderVH) ((HeaderVH) h).bind(r);
         else if (h instanceof SectionVH) ((SectionVH) h).bind(r);
@@ -150,7 +154,7 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
     }
 
     @Override
-    public void onViewRecycled(RecyclerView.ViewHolder h) {
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder h) {
         if (h instanceof ProjectVH) ((ProjectVH) h).stopPulse();
     }
 
@@ -207,7 +211,7 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
     }
 
     private class ProjectVH extends RecyclerView.ViewHolder {
-        final View card, open, statusChip, dot;
+        final View card, open, statusChip, dot, tags;
         final ImageView tile;
         final TextView name, pkg, time, lang, branch, statusText;
         final ImageButton more;
@@ -226,6 +230,7 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
             lang = v.findViewById(R.id.lang);
             branch = v.findViewById(R.id.branch);
             statusChip = v.findViewById(R.id.statusChip);
+            tags = v.findViewById(R.id.tags);
             statusText = v.findViewById(R.id.statusText);
             dot = v.findViewById(R.id.dot);
             progress = v.findViewById(R.id.progress);
@@ -256,7 +261,9 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
             rowId = r.id;
             name.setText(r.name);
             pkg.setText(r.pkg);
-            time.setText("\u00B7 " + r.time);
+            time.setText(r.showPkg ? "\u00B7 " + r.time : r.time);
+            pkg.setVisibility(r.showPkg ? View.VISIBLE : View.GONE);
+            tags.setVisibility(r.compact ? View.GONE : View.VISIBLE);
 
             // tile: user icon or tinted glyph
             Project fake = new Project();
@@ -292,7 +299,7 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
             } else {
                 branch.setVisibility(View.VISIBLE);
                 branch.setText(r.branch);
-                Ui.startIcon(branch, R.drawable.ide_ic_git, 14, ContextCompat.getColor(c, R.color.text2));
+                Ui.startIcon(branch, R.drawable.ic_git, 14, ContextCompat.getColor(c, R.color.text2));
             }
 
             // status chip

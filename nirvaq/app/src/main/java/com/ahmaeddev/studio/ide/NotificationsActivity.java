@@ -32,7 +32,7 @@ public class NotificationsActivity extends SubActivity {
     @Override protected int contentLayout() { return R.layout.content_list; }
     @Override protected String screenTitle() { return "Notifications"; }
     @Override protected String screenSubtitle() { return "Tap to mark as read, long press to dismiss"; }
-    @Override protected int actionIcon() { return R.drawable.ide_ic_check; }
+    @Override protected int actionIcon() { return R.drawable.ic_check; }
 
     @Override
     protected void onAction() {
@@ -42,11 +42,24 @@ public class NotificationsActivity extends SubActivity {
 
     @Override
     protected void onReady() {
-        items.add(new N(R.drawable.ic_ok, 2, "Build finished", "Weather App \u00B7 app-debug.apk is ready", "2 min", true));
-        items.add(new N(R.drawable.ide_ic_android, 0, "SDK update available", "Android SDK Platform 37 can be installed", "1 h", true));
-        items.add(new N(R.drawable.ide_ic_git, 1, "3 new commits", "origin/develop \u00B7 NIRVAQ Components", "Yesterday", false));
-        items.add(new N(R.drawable.ic_err, 3, "Build failed", "NIRVAQ Components \u00B7 Unresolved reference: Theme", "2 d", false));
-        build();
+        items.clear();
+        com.ahmaeddev.studio.BuildManager m = com.ahmaeddev.studio.BuildManager.get();
+        if (m.isRunning()) {
+            items.add(new N(R.drawable.ic_build, 1, "Building now",
+                    m.projectName() + " \u00B7 " + m.stage() + " \u00B7 " + m.percent() + "%",
+                    ProjectRepo.relative(m.startedAt("", System.currentTimeMillis())), true));
+        }
+        // everything else here comes from the engine's own log, newest first
+        List<LogStore.Entry> log = LogStore.snapshot();
+        int n = 0;
+        for (int i = log.size() - 1; i >= 0 && n < 12; i--) {
+            LogStore.Entry e = log.get(i);
+            if (!"Build".equals(e.tag)) continue;
+            n++;
+            boolean err = e.level >= LogStore.W;
+            items.add(new N(err ? R.drawable.ic_err : R.drawable.ic_ok, err ? 3 : 2,
+                    err ? "Build problem" : "Build", e.msg, ProjectRepo.relative(e.time), false));
+        }
     }
 
     private void build() {

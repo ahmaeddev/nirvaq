@@ -1,7 +1,5 @@
 package com.ahmaeddev.studio.ide;
 
-import com.ahmaeddev.studio.R;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -12,11 +10,6 @@ public class Project {
 
     public String id;
     public String name;
-
-    /** The engine project this row stands for (com.ahmaeddev.studio.core.Project). */
-    public transient com.ahmaeddev.studio.core.Project core;
-    /** Where {@link ProjectRepo#remove(String)} parked the folder, so Undo can put it back. */
-    public transient String trashPath;
     public String pkg;
     public String language = "Kotlin";
     public String branch = "main";

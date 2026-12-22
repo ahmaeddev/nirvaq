@@ -1,33 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- the colour slots the screens read their theme from -->
 <resources>
-    <attr name="bBgTop" format="color" />
-    <attr name="bBgBottom" format="color" />
-    <attr name="bScrim" format="color" />
-    <attr name="bSurface" format="color" />
+    <attr name="bAccent" format="color" />
+    <attr name="bDivider" format="color" />
+    <attr name="bError" format="color" />
+    <attr name="bOnAccent" format="color" />
+    <attr name="bSurface2" format="color" />
     <attr name="bSurfaceSolid" format="color" />
-    <attr name="bSurfaceHigh" format="color" />
-    <attr name="bOutline" format="color" />
     <attr name="bText" format="color" />
     <attr name="bTextDim" format="color" />
-    <attr name="bAccent" format="color" />
-    <attr name="bOnAccent" format="color" />
-    <attr name="bAccentContainer" format="color" />
-    <attr name="bOnAccentContainer" format="color" />
-    <attr name="bInverse" format="color" />
-    <attr name="bOnInverse" format="color" />
-    <attr name="bSuccess" format="color" />
-    <attr name="bWarn" format="color" />
-    <attr name="bError" format="color" />
-    <attr name="bModalScrim" format="color" />
-    <attr name="bSelection" format="color" />
-    <attr name="bSynKeyword" format="color" />
-    <attr name="bSynType" format="color" />
-    <attr name="bSynString" format="color" />
-    <attr name="bSynNumber" format="color" />
-    <attr name="bSynComment" format="color" />
-    <attr name="bSynAnnotation" format="color" />
-    <attr name="bBg" format="color" />
-    <attr name="bSurface2" format="color" />
-    <attr name="bDivider" format="color" />
-    <attr name="bGlass" format="color" />
 </resources>

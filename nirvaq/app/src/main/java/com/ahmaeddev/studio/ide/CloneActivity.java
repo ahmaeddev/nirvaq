@@ -36,7 +36,7 @@ public class CloneActivity extends SubActivity {
         dir = findViewById(R.id.cDir);
         loc = findViewById(R.id.cLoc);
         branch.setText("main");
-        loc.setText("/storage/emulated/0/NirvaqProjects");
+        loc.setText(Prefs.location());
         shallow = option(R.id.rowShallow, "Shallow clone", "Latest commit only, much faster", R.drawable.ic_bolt, false);
         priv = option(R.id.rowPrivate, "Private repository", "Sign in with a personal access token", R.drawable.ic_link, false);
         priv.setOnCheckedChangeListener((b, on) -> findViewById(R.id.authBox).setVisibility(on ? View.VISIBLE : View.GONE));
@@ -90,7 +90,7 @@ public class CloneActivity extends SubActivity {
     }
 
     private void hideErr(EditText f, int errId) {
-        f.setBackgroundResource(R.drawable.ide_bg_input);
+        f.setBackgroundResource(R.drawable.bg_input);
         findViewById(errId).setVisibility(View.GONE);
     }
 

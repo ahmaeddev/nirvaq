@@ -29,9 +29,13 @@ public class App extends Application {
         // JGit looks for a home directory (for its config); apps have none.
         System.setProperty("user.home", getFilesDir().getAbsolutePath());
         System.setProperty("user.name", "ahmaeddev");
-        com.ahmaeddev.studio.ai.FileOps.converter = new com.ahmaeddev.studio.ai.ImageConvert();
         // projects created before the rename stay reachable
         Legacy.migrate();
+        // the new UI (com.ahmaeddev.studio.ide) boots its own singletons here
+        com.ahmaeddev.studio.ide.Prefs.init(this);
+        com.ahmaeddev.studio.ide.LogStore.init(this);
+        com.ahmaeddev.studio.ide.Ui.applySavedTheme(this);
+        com.ahmaeddev.studio.ide.ProjectRepo.init(this);
     }
 
     @Override public void onConfigurationChanged(Configuration c) {

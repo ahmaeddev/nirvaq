@@ -4,7 +4,6 @@ import com.ahmaeddev.studio.R;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -15,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
@@ -28,9 +28,6 @@ public final class Ui {
     /** Tile and badge colours (same as the HTML design). */
     public static final int[] TILE = {0xFF4AA3EA, 0xFFA283E6, 0xFF4CC38A, 0xFFF0A05A};
     public static final int[] BADGE = {0xFF4D8DFF, 0xFF4CC38A, 0xFFA283E6, 0xFFF0A05A};
-
-    private static final String PREFS = "nirvaq_ui";
-    private static final String KEY_NIGHT = "night_mode";
 
     public static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
@@ -56,7 +53,7 @@ public final class Ui {
     }
 
     /** A vector icon sized in dp and tinted. */
-    public static Drawable icon(Context c, int res, float sizeDp, int tint) {
+    public static Drawable icon(Context c, @DrawableRes int res, float sizeDp, int tint) {
         Drawable d = ContextCompat.getDrawable(c, res);
         if (d == null) return null;
         d = d.mutate();
@@ -67,7 +64,7 @@ public final class Ui {
     }
 
     /** Compound drawable at the start of a TextView. */
-    public static void startIcon(TextView tv, int res, float sizeDp, int tint) {
+    public static void startIcon(TextView tv, @DrawableRes int res, float sizeDp, int tint) {
         tv.setCompoundDrawablesRelative(icon(tv.getContext(), res, sizeDp, tint), null, null, null);
     }
 
@@ -82,6 +79,7 @@ public final class Ui {
     @SuppressWarnings("ClickableViewAccessibility")
     public static void press(View trigger, final View target, final float scale) {
         trigger.setOnTouchListener((v, e) -> {
+            if (Prefs.reduceMotion()) return false;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     target.animate().cancel();
@@ -122,9 +120,7 @@ public final class Ui {
     // ---- theme ---------------------------------------------------------------------------
 
     public static void applySavedTheme(Context c) {
-        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int mode = p.getInt(KEY_NIGHT, AppCompatDelegate.MODE_NIGHT_YES); // dark by default
-        AppCompatDelegate.setDefaultNightMode(mode);
+        AppCompatDelegate.setDefaultNightMode(Prefs.nightMode());
     }
 
     public static boolean isDark(Context c) {
@@ -133,9 +129,21 @@ public final class Ui {
         return m == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** Quick light/dark switch from the menu. */
     public static void toggleTheme(Context c) {
-        int next = isDark(c) ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES;
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_NIGHT, next).apply();
-        AppCompatDelegate.setDefaultNightMode(next);
+        Prefs.s("theme", isDark(c) ? "light" : "dark");
+        AppCompatDelegate.setDefaultNightMode(Prefs.nightMode());
+    }
+
+    /** JetBrains Mono for code, packages and the terminal. */
+    public static Typeface mono(Context c, int weight) {
+        int res = weight >= 700 ? R.font.jbmono_bold : weight >= 500 ? R.font.jbmono_medium : R.font.jbmono_regular;
+        Typeface t = ResourcesCompat.getFont(c, res);
+        return t != null ? t : Typeface.MONOSPACE;
+    }
+
+    /** Short vibration tick for key presses when haptics are enabled. */
+    public static void haptic(View v) {
+        if (Prefs.haptics()) v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
     }
 }

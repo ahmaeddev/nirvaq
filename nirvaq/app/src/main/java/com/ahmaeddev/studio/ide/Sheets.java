@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -35,18 +36,18 @@ public final class Sheets {
 
     public static class Item {
         final int id;
-        final int icon;
+        @DrawableRes final int icon;
         final String text;
         final boolean danger;
 
-        public Item(int id, int icon, String text, boolean danger) {
+        public Item(int id, @DrawableRes int icon, String text, boolean danger) {
             this.id = id;
             this.icon = icon;
             this.text = text;
             this.danger = danger;
         }
 
-        public Item(int id, int icon, String text) {
+        public Item(int id, @DrawableRes int icon, String text) {
             this(id, icon, text, false);
         }
     }
@@ -142,7 +143,7 @@ public final class Sheets {
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
                 err.setVisibility(View.GONE);
-                input.setBackgroundResource(R.drawable.ide_bg_input);
+                input.setBackgroundResource(R.drawable.bg_input);
             }
         });
 
@@ -174,6 +175,110 @@ public final class Sheets {
         });
         d.show();
         input.requestFocus();
+    }
+
+    public interface OnIndex {
+        void pick(int index);
+    }
+
+    /** Single choice sheet; the current value shows a check mark. */
+    public static void choice(Activity a, String title, String[] labels, int selected, OnIndex cb) {
+        View v = base(a, title, null);
+        LinearLayout body = v.findViewById(R.id.sheetBody);
+        final BottomSheetDialog d = newDialog(a, v, false);
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            View r = LayoutInflater.from(a).inflate(R.layout.item_choice_row, body, false);
+            TextView t = r.findViewById(R.id.chText);
+            t.setText(labels[i]);
+            if (i == selected) {
+                t.setTextColor(ContextCompat.getColor(a, R.color.accent));
+                r.findViewById(R.id.chCheck).setVisibility(View.VISIBLE);
+            }
+            r.setOnClickListener(x -> {
+                d.dismiss();
+                cb.pick(idx);
+            });
+            body.addView(r);
+        }
+        d.show();
+    }
+
+    /** Confirmation sheet with Cancel and a (possibly destructive) primary button. */
+    public static void confirm(Activity a, String title, String message, String okLabel, boolean danger, Runnable ok) {
+        View v = base(a, title, null);
+        LinearLayout body = v.findViewById(R.id.sheetBody);
+        final BottomSheetDialog d = newDialog(a, v, false);
+        TextView m = new TextView(a);
+        m.setText(message);
+        m.setTextSize(14);
+        m.setTextColor(ContextCompat.getColor(a, R.color.text2));
+        m.setLineSpacing(Ui.dp(a, 2), 1f);
+        body.addView(m);
+        LinearLayout btns = new LinearLayout(a);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, Ui.dp(a, 48), 1f);
+        TextView cancel = button(a, "Cancel", R.drawable.bg_btn_ghost, R.color.text);
+        TextView go = button(a, okLabel, R.drawable.bg_btn_primary, R.color.white);
+        if (danger) go.setBackground(Ui.round(ContextCompat.getColor(a, R.color.err), 12, a));
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, Ui.dp(a, 48), 1f);
+        gl.setMarginStart(Ui.dp(a, 12));
+        btns.addView(cancel, bl);
+        btns.addView(go, gl);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = Ui.dp(a, 20);
+        body.addView(btns, bp);
+        cancel.setOnClickListener(x -> d.dismiss());
+        go.setOnClickListener(x -> {
+            d.dismiss();
+            ok.run();
+        });
+        d.show();
+    }
+
+    /** Single-button notice sheet; it cannot be swiped away by accident before reading. */
+    public static void notice(Activity a, String title, String message, String button) {
+        View v = base(a, title, null);
+        LinearLayout body = v.findViewById(R.id.sheetBody);
+        final BottomSheetDialog d = newDialog(a, v, false);
+        TextView m = new TextView(a);
+        m.setText(message);
+        m.setTextSize(14);
+        m.setTextColor(ContextCompat.getColor(a, R.color.text2));
+        m.setLineSpacing(Ui.dp(a, 3), 1f);
+        body.addView(m);
+        TextView go = button(a, button, R.drawable.bg_btn_primary, R.color.white);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 48));
+        gl.topMargin = Ui.dp(a, 20);
+        body.addView(go, gl);
+        go.setOnClickListener(x -> d.dismiss());
+        d.show();
+    }
+
+    /** Read-only information sheet. */
+    public static void info(Activity a, String title, String text) {
+        View v = base(a, title, null);
+        LinearLayout body = v.findViewById(R.id.sheetBody);
+        final BottomSheetDialog d = newDialog(a, v, false);
+        TextView m = new TextView(a);
+        m.setText(text);
+        m.setTextSize(14);
+        m.setTextColor(ContextCompat.getColor(a, R.color.text2));
+        m.setLineSpacing(Ui.dp(a, 3), 1f);
+        body.addView(m);
+        d.show();
+    }
+
+    private static TextView button(Activity a, String text, int bg, int color) {
+        TextView t = new TextView(a);
+        t.setText(text);
+        t.setGravity(Gravity.CENTER);
+        t.setTextSize(15);
+        t.setTypeface(Ui.font(a, 600));
+        t.setTextColor(ContextCompat.getColor(a, color));
+        t.setBackgroundResource(bg);
+        return t;
     }
 
     static void shake(View v) {

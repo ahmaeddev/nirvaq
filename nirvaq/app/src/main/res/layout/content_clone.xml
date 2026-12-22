@@ -17,7 +17,7 @@
             android:id="@+id/formBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -26,7 +26,7 @@
             <EditText
                 android:id="@+id/cUrl"
                 style="@style/InputText"
-                android:fontFamily="monospace"
+                app:fontFamily="@font/jbmono_regular"
                 android:hint="https://github.com/user/repo.git"
                 android:inputType="textUri" />
 
@@ -37,7 +37,7 @@
             <EditText
                 android:id="@+id/cBranch"
                 style="@style/InputText"
-                android:fontFamily="monospace"
+                app:fontFamily="@font/jbmono_regular"
                 android:hint="main" />
 
             <TextView style="@style/FieldLabel" android:text="FOLDER NAME" />
@@ -45,7 +45,7 @@
             <EditText
                 android:id="@+id/cDir"
                 style="@style/InputText"
-                android:fontFamily="monospace"
+                app:fontFamily="@font/jbmono_regular"
                 android:hint="repo" />
 
             <TextView android:id="@+id/err_cDir" style="@style/FieldError" />
@@ -55,7 +55,7 @@
             <EditText
                 android:id="@+id/cLoc"
                 style="@style/InputText"
-                android:fontFamily="monospace" />
+                app:fontFamily="@font/jbmono_regular" />
 
             <include android:id="@+id/rowShallow" layout="@layout/row_switch" />
             <include android:id="@+id/rowPrivate" layout="@layout/row_switch" />
@@ -89,7 +89,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="16dp"
-            android:background="@drawable/ide_bg_btn_primary"
+            android:background="@drawable/bg_btn_primary"
             android:gravity="center"
             android:text="Clone repository"
             android:textColor="@color/white"
@@ -101,7 +101,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/ide_ui_bg_card"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp"
             android:visibility="gone">
@@ -140,7 +140,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:fontFamily="monospace"
+                app:fontFamily="@font/jbmono_regular"
                 android:textColor="@color/text2"
                 android:textSize="12sp" />
         </LinearLayout>

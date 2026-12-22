@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="36dp"
+    android:background="@drawable/bg_filter_chip"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="4dp">
+
+    <ImageView
+        android:id="@+id/tabIcon"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/tabName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
+        android:textColor="@color/chip_text"
+        android:textSize="13sp"
+        app:fontFamily="@font/inter_semibold" />
+
+    <FrameLayout
+        android:id="@+id/tabClose"
+        android:layout_width="30dp"
+        android:layout_height="match_parent">
+
+        <View
+            android:id="@+id/tabDot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_gravity="center"
+            android:background="@drawable/oval_solid"
+            android:backgroundTint="@color/warn"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/tabX"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:contentDescription="Close"
+            android:src="@drawable/ic_close"
+            android:tint="@color/chip_text" />
+    </FrameLayout>
+</LinearLayout>

@@ -1,7 +1,5 @@
 package com.ahmaeddev.studio.ide;
 
-import com.ahmaeddev.studio.R;
-
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.graphics.Canvas;

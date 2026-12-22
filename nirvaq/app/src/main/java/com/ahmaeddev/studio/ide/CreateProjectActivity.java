@@ -66,15 +66,18 @@ public class CreateProjectActivity extends AppCompatActivity {
         super.onCreate(s);
         setContentView(R.layout.activity_create);
         template = TemplateCatalog.byId(getIntent().getStringExtra("template"));
+        minIdx = Prefs.defMinIdx();
+        targetIdx = Prefs.defTargetIdx();
+        compileIdx = targetIdx;
 
         scroll = findViewById(R.id.scroll);
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.tplName)).setText(template.name + " \u00B7 " + template.tag);
 
         head(R.id.headProject, "Project", R.drawable.ic_box);
-        head(R.id.headSdk, "Android SDK", R.drawable.ide_ic_android);
+        head(R.id.headSdk, "Android SDK", R.drawable.ic_android);
         head(R.id.headVersion, "Version", R.drawable.ic_tag);
-        head(R.id.headLang, "Language", R.drawable.ide_ui_ic_code);
+        head(R.id.headLang, "Language", R.drawable.ic_code);
         head(R.id.headBuild, "Build options", R.drawable.ic_set);
 
         bindProject();
@@ -104,8 +107,8 @@ public class CreateProjectActivity extends AppCompatActivity {
         iconPreview = findViewById(R.id.iconPreview);
         btnIconReset = findViewById(R.id.btnIconReset);
 
-        location.setText("/storage/emulated/0/NirvaqProjects");
-        pkg.setText("com.example.myapplication");
+        location.setText(Prefs.location());
+        pkg.setText(autoPackage(""));
 
         watch(appName, R.id.err_appName);
         watch(pkg, R.id.err_pkg);
@@ -145,7 +148,7 @@ public class CreateProjectActivity extends AppCompatActivity {
         String s = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
         if (s.isEmpty()) s = "myapplication";
         if (Character.isDigit(s.charAt(0))) s = "app" + s;
-        return "com.example." + s;
+        return Prefs.pkgPrefix() + "." + s;
     }
 
     private void onImage(Uri uri) {
@@ -163,7 +166,7 @@ public class CreateProjectActivity extends AppCompatActivity {
 
     private void bindSdk() {
         head(R.id.rowTarget, R.id.rsBadge, "Target SDK", "Newest Android version you test on", R.drawable.ic_bolt, 0);
-        head(R.id.rowCompile, R.id.rsBadge, "Compile SDK", "API level used to compile", R.drawable.ide_ui_ic_build, 1);
+        head(R.id.rowCompile, R.id.rsBadge, "Compile SDK", "API level used to compile", R.drawable.ic_build, 1);
         sdkRow = findViewById(R.id.sdkRow);
         sdkHint = findViewById(R.id.sdkHint);
         LayoutInflater in = LayoutInflater.from(this);
@@ -289,7 +292,7 @@ public class CreateProjectActivity extends AppCompatActivity {
             langJava.setAlpha(0.45f);
             javaNote.setText("Not available with Compose");
         }
-        setLanguage(true);
+        setLanguage(Prefs.defKotlin() || template.isCompose());
     }
 
     private void setLanguage(boolean k) {
@@ -302,9 +305,9 @@ public class CreateProjectActivity extends AppCompatActivity {
     private void bindOptions() {
         View kts = findViewById(R.id.rowKts), vb = findViewById(R.id.rowVb), git = findViewById(R.id.rowGit);
         rowVb = vb;
-        swKts = option(kts, "Kotlin DSL", "Use build.gradle.kts files", R.drawable.ic_kotlin, true);
-        swVb = option(vb, "View Binding", "Type-safe access to XML views", R.drawable.ic_layers, true);
-        swGit = option(git, "Git repository", "Initialise a repository and first commit", R.drawable.ide_ic_git, true);
+        swKts = option(kts, "Kotlin DSL", "Use build.gradle.kts files", R.drawable.ic_kotlin, Prefs.defKts());
+        swVb = option(vb, "View Binding", "Type-safe access to XML views", R.drawable.ic_layers, Prefs.defViewBinding());
+        swGit = option(git, "Git repository", "Initialise a repository and first commit", R.drawable.ic_git, Prefs.defGit());
         if (template.isCompose()) {
             swVb.setChecked(false);
             rowVb.setVisibility(View.GONE);
@@ -345,7 +348,7 @@ public class CreateProjectActivity extends AppCompatActivity {
         t.setTextSize(12);
         t.setTypeface(Ui.font(this, strong ? 600 : 500));
         t.setTextColor(ContextCompat.getColor(this, strong ? R.color.text : R.color.text2));
-        t.setBackgroundResource(R.drawable.ide_ui_bg_chip);
+        t.setBackgroundResource(R.drawable.bg_chip);
         int h = Ui.dp(this, 10), v = Ui.dp(this, 6);
         t.setPadding(h, v, h, v);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -365,7 +368,7 @@ public class CreateProjectActivity extends AppCompatActivity {
         f.addTextChangedListener(new SimpleWatcher() {
             @Override
             public void afterTextChanged(Editable e) {
-                f.setBackgroundResource(R.drawable.ide_bg_input);
+                f.setBackgroundResource(R.drawable.bg_input);
                 findViewById(errId).setVisibility(View.GONE);
             }
         });

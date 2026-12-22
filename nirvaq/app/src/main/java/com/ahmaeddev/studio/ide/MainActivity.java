@@ -32,8 +32,8 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity implements HomeAdapter.Listener {
 
-    private static final int M_TERMINAL = 1, M_SDK = 2, M_LIB = 3, M_DEVICE = 4, M_NOTIF = 5, M_THEME = 6;
-    private static final int A_OPEN = 1, A_BUILD = 2, A_RENAME = 3, A_REMOVE = 4;
+    private static final int M_TERMINAL = 1, M_SDK = 2, M_LIB = 3, M_DEVICE = 4, M_NOTIF = 5, M_LOGS = 99, M_THEME = 6, M_SETTINGS = 7;
+    private static final int A_OPEN = 1, A_BUILD = 2, A_RENAME = 3, A_REMOVE = 4, A_SETTINGS = 5, A_AAR = 6, A_JAR = 7;
 
     private ProjectRepo repo;
     private HomeAdapter adapter;
@@ -58,14 +58,22 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        setContentView(R.layout.ide_activity_main);
-        ProjectRepo.init(this);
-        Ui.applySavedTheme(this);
+        setContentView(R.layout.activity_main);
         repo = ProjectRepo.get();
+        if (s == null && Prefs.getB("crashed_last", false)) {
+            Prefs.b("crashed_last", false);
+            getWindow().getDecorView().postDelayed(() -> Ui.snack(this, "The app closed unexpectedly last time", "View logs",
+                    v -> startActivity(new Intent(this, LogsActivity.class))), 1200);
+        }
+        if (s == null) {
+            getWindow().getDecorView().post(() -> Sheets.notice(this, "Experimental version",
+                    "This is a test build of NIRVAQ IDE, not a stable release.\n\nFeatures can change or break, and project data may be lost between versions. "
+                            + "Builds are simulated on this device for now, so keep a copy of anything important.", "I understand"));
+        }
 
         list = findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(this));
-        list.setLayoutAnimation(AnimationUtils.loadLayoutAnimation(this, R.anim.layout_rise));
+        if (!Prefs.reduceMotion()) list.setLayoutAnimation(AnimationUtils.loadLayoutAnimation(this, R.anim.layout_rise));
         adapter = new HomeAdapter(this);
         list.setAdapter(adapter);
 
@@ -123,6 +131,10 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         List<Project> all = repo.all();
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<Project> shown = new ArrayList<>();
+        if (Prefs.sortByName()) {
+            all = new ArrayList<>(all);
+            java.util.Collections.sort(all, (x, y) -> x.name.compareToIgnoreCase(y.name));
+        }
         for (Project p : all) {
             if (q.isEmpty() || p.name.toLowerCase(Locale.ROOT).contains(q)
                     || p.pkg.toLowerCase(Locale.ROOT).contains(q)) shown.add(p);
@@ -143,7 +155,11 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         } else {
             long today = ProjectRepo.startOfToday();
             List<Project> t = new ArrayList<>(), e = new ArrayList<>();
-            for (Project p : shown) (p.opened >= today ? t : e).add(p);
+            if (!Prefs.groupByDate()) {
+                for (Project p : shown) rows.add(HomeAdapter.Row.project(p));
+            } else {
+                for (Project p : shown) (p.opened >= today ? t : e).add(p);
+            }
             if (!t.isEmpty()) {
                 rows.add(HomeAdapter.Row.section("TODAY", t.size()));
                 for (Project p : t) rows.add(HomeAdapter.Row.project(p));
@@ -156,7 +172,7 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         adapter.submitList(rows);
         if (firstLoad) {
             firstLoad = false;
-            list.scheduleLayoutAnimation();
+            if (!Prefs.reduceMotion()) list.scheduleLayoutAnimation();
         }
     }
 
@@ -172,7 +188,7 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         float end = (float) Math.hypot(searchBar.getWidth(), searchBar.getHeight());
         searchBar.setVisibility(View.VISIBLE);
         Animator a = ViewAnimationUtils.createCircularReveal(searchBar, cx, cy, 0f, end);
-        a.setDuration(320);
+        a.setDuration(Prefs.reduceMotion() ? 0 : 320);
         a.setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f));
         a.start();
         searchField.requestFocus();
@@ -211,18 +227,23 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
     private void showTopMenu(View anchor) {
         List<Sheets.Item> items = Arrays.asList(
                 new Sheets.Item(M_TERMINAL, R.drawable.ic_term, "Terminal"),
-                new Sheets.Item(M_SDK, R.drawable.ide_ic_android, "SDK Manager"),
+                new Sheets.Item(M_SDK, R.drawable.ic_android, "SDK Manager"),
                 new Sheets.Item(M_LIB, R.drawable.ic_book, "Library Manager"),
                 new Sheets.Item(M_DEVICE, R.drawable.ic_phone, "Device Manager"),
                 new Sheets.Item(M_NOTIF, R.drawable.ic_bell, "Notifications"),
+                new Sheets.Item(M_LOGS, R.drawable.ic_history, "Logs"),
+                new Sheets.Item(M_SETTINGS, R.drawable.ic_set, "Settings"),
                 new Sheets.Item(M_THEME, R.drawable.ic_theme, "Switch theme"));
         Sheets.popup(this, anchor, items, id -> {
             switch (id) {
+                case M_SETTINGS:
+                    startActivity(new Intent(this, SettingsActivity.class));
+                    break;
                 case M_THEME:
                     Ui.toggleTheme(this);
                     break;
                 case M_TERMINAL:
-                    startActivity(new Intent(this, com.ahmaeddev.studio.TerminalActivity.class));
+                    startActivity(new Intent(this, TerminalActivity.class));
                     break;
                 case M_SDK:
                     startActivity(new Intent(this, SdkManagerActivity.class));
@@ -232,6 +253,9 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                     break;
                 case M_DEVICE:
                     startActivity(new Intent(this, DeviceManagerActivity.class));
+                    break;
+                case M_LOGS:
+                    startActivity(new Intent(this, LogsActivity.class));
                     break;
                 default:
                     startActivity(new Intent(this, NotificationsActivity.class));
@@ -285,9 +309,12 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         if (r == null) return;
         final String id = r.id;
         List<Sheets.Item> items = Arrays.asList(
-                new Sheets.Item(A_OPEN, R.drawable.ide_ic_code, "Open in editor"),
-                new Sheets.Item(A_BUILD, R.drawable.ide_ic_build, "Build APK"),
-                new Sheets.Item(A_RENAME, R.drawable.ide_ic_edit, "Rename"),
+                new Sheets.Item(A_OPEN, R.drawable.ic_code, "Open in editor"),
+                new Sheets.Item(A_BUILD, R.drawable.ic_build, "Build APK"),
+                new Sheets.Item(A_AAR, R.drawable.ic_box, "Build library (AAR)"),
+                new Sheets.Item(A_JAR, R.drawable.ic_layers, "Build library (JAR)"),
+                new Sheets.Item(A_SETTINGS, R.drawable.ic_set, "Project settings"),
+                new Sheets.Item(A_RENAME, R.drawable.ic_edit, "Rename"),
                 new Sheets.Item(A_REMOVE, R.drawable.ic_trash, "Remove", true));
         Sheets.actions(this, r.name, r.pkg, items, action -> {
             Project p = repo.find(id);
@@ -297,9 +324,17 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                     onOpen(r);
                     break;
                 case A_BUILD:
+                case A_AAR:
+                case A_JAR:
                     Intent bi = new Intent(this, BuildActivity.class);
                     bi.putExtra("project", id);
+                    bi.putExtra("output", action == A_AAR ? "aar" : action == A_JAR ? "jar" : "apk");
                     startActivity(bi);
+                    break;
+                case A_SETTINGS:
+                    Intent si = new Intent(this, ProjectSettingsActivity.class);
+                    si.putExtra("project", id);
+                    startActivity(si);
                     break;
                 case A_RENAME:
                     Sheets.input(this, "Rename project", "Project name", p.name, "Save",
@@ -308,8 +343,16 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                     break;
                 default:
                     final Project removed = p;
-                    repo.remove(id);
-                    Ui.snack(this, "Removed \u201C" + removed.name + "\u201D", "Undo", x -> repo.restore(removed));
+                    Runnable doRemove = () -> {
+                        repo.remove(id);
+                        Ui.snack(this, "Removed \u201C" + removed.name + "\u201D", "Undo", x -> repo.restore(removed));
+                    };
+                    if (Prefs.confirmRemove()) {
+                        Sheets.confirm(this, "Remove \u201C" + removed.name + "\u201D?",
+                                "It leaves your list and its editor files are deleted.", "Remove", true, doRemove);
+                    } else {
+                        doRemove.run();
+                    }
                     break;
             }
         });

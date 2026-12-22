@@ -2,10 +2,13 @@ package com.ahmaeddev.studio.ide;
 
 import com.ahmaeddev.studio.R;
 
+import androidx.core.content.ContextCompat;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 public class SdkManagerActivity extends SubActivity {
 
@@ -38,33 +41,64 @@ public class SdkManagerActivity extends SubActivity {
         tabB.setSelected(!p);
         list.removeAllViews();
         if (p) {
-            label(list, "ANDROID PLATFORMS");
-            for (int i = CreateProjectActivity.API.length - 1; i >= 0; i--) {
-                int api = CreateProjectActivity.API[i];
-                String name = "Android " + CreateProjectActivity.VER[i];
-                boolean def = api == 34 || api == 36;
-                View r = row(list, R.drawable.ide_ic_android, i % 4, "SDK Platform " + name,
-                        "API level " + api + " \u00B7 " + SIZES[i]);
-                toggleRow(r, "sdk_p" + api, def, "Install", "Installed", "Installing\u2026",
-                        "API level " + api + " \u00B7 " + SIZES[i], "API level " + api + " \u00B7 installed", 2400);
-            }
+            label(list, "PLATFORM");
+            item("SDK Platform 34", "compile stubs every project compiles against",
+                    com.ahmaeddev.studio.build.Toolchain.androidJar(this), "", R.drawable.ic_android);
+            item("Core lambda stubs", "desugaring support for lambdas and default methods",
+                    com.ahmaeddev.studio.build.Toolchain.lambdaStubs(this), "", R.drawable.ic_layers);
+            item("Annotation API", "jsr269 api used while processing annotations",
+                    com.ahmaeddev.studio.build.Toolchain.jsr269Api(this), "", R.drawable.ic_code);
         } else {
             label(list, "BUILD TOOLS");
-            tool("Android SDK Build-Tools 34.0.0", "Compilers, dx/d8, aapt2", "52 MB", "t_bt34", true, R.drawable.ide_ui_ic_build);
-            tool("Android SDK Build-Tools 35.0.0", "Compilers, dx/d8, aapt2", "54 MB", "t_bt35", false, R.drawable.ide_ui_ic_build);
-            label(list, "PLATFORM TOOLS");
-            tool("Android SDK Platform-Tools", "adb and fastboot", "13 MB", "t_pt", true, R.drawable.ic_term);
-            tool("Android SDK Command-line Tools", "sdkmanager, avdmanager", "152 MB", "t_cl", true, R.drawable.ide_ui_ic_code);
-            label(list, "EMULATION AND NATIVE");
-            tool("Android Emulator", "Virtual devices", "287 MB", "t_em", false, R.drawable.ic_phone);
-            tool("NDK (Side by side)", "C and C++ toolchain", "1.1 GB", "t_ndk", false, R.drawable.ic_box);
-            tool("CMake 3.22", "Native build system", "28 MB", "t_cmake", false, R.drawable.ic_layers);
+            item("aapt2", "compiles and links resources",
+                    com.ahmaeddev.studio.build.Toolchain.aapt2(this),
+                    com.ahmaeddev.studio.build.Toolchain.aapt2Version(this), R.drawable.ic_build);
+            item("aidl", "Android interface definition language compiler",
+                    com.ahmaeddev.studio.build.Toolchain.aidl(this), "", R.drawable.ic_code);
+            item("zipalign", "aligns uncompressed data inside an APK",
+                    com.ahmaeddev.studio.build.Toolchain.zipalign(this), "", R.drawable.ic_box);
+            item("dexdump", "reads dex files, used while checking a build",
+                    com.ahmaeddev.studio.build.Toolchain.dexdump(this), "", R.drawable.ic_term);
+            label(list, "COMPILERS");
+            item("ECJ", "Java compiler (ecj-jvm.jar)",
+                    com.ahmaeddev.studio.build.Toolchain.ecjJar(this), "", R.drawable.ic_code);
+            item("Studio JVM host", "runs the compiler in its own process (ahmaeddev-jvmhost.jar)",
+                    com.ahmaeddev.studio.build.Toolchain.jvmHostJar(this), "", R.drawable.ic_layers);
+            label(list, "TERMINAL");
+            item("busybox", "the shell the terminal screen runs in",
+                    new java.io.File(getApplicationInfo().nativeLibraryDir, "libbusybox.so"), "", R.drawable.ic_term);
+            item("proot", "jail used to enter a Debian rootfs",
+                    new java.io.File(getApplicationInfo().nativeLibraryDir, "libproot.so"), "", R.drawable.ic_term);
         }
+        TextView foot = new TextView(this);
+        foot.setText(com.ahmaeddev.studio.build.Toolchain.status(this));
+        foot.setTextColor(ContextCompat.getColor(this, R.color.text2));
+        foot.setTextSize(12);
+        foot.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 16));
+        list.addView(foot);
     }
 
-    private void tool(String title, String desc, String size, String key, boolean def, int icon) {
-        View r = row(list, icon, 1, title, desc + " \u00B7 " + size);
-        toggleRow(r, key, def, "Install", "Installed", "Installing\u2026", desc + " \u00B7 " + size,
-                desc + " \u00B7 installed", 2800);
+    /** One row per real file: its path, its size, and an unpack action when it is not there yet. */
+    private void item(String title, String desc, java.io.File f, String extra, int icon) {
+        final boolean ready = f != null && f.isFile();
+        String state = ready ? "installed \u00B7 " + com.ahmaeddev.studio.core.FileUtil.human(f.length())
+                : "not unpacked yet";
+        if (ready && extra != null && !extra.isEmpty()) state = extra + " \u00B7 " + state;
+        View r = row(list, icon, ready ? 2 : 3, title, desc + " \u00B7 " + state);
+        r.setOnClickListener(v -> {
+            if (ready) {
+                Ui.snack(this, f.getAbsolutePath());
+                return;
+            }
+            Ui.snack(this, "Unpacking the bundled tools\u2026");
+            new Thread(() -> {
+                try {
+                    com.ahmaeddev.studio.build.Toolchain.ensure(SdkManagerActivity.this);
+                } catch (Throwable t) {
+                    LogStore.e("SDK", "could not unpack the tools", t);
+                }
+                main.post(() -> show(platforms));
+            }).start();
+        });
     }
 }

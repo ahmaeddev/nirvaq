@@ -11,7 +11,7 @@ androidx.lifecycle.LifecycleEventObserver, and why the app died on launch with
 
     NoClassDefFoundError: Failed resolution of: Landroidx/activity/ComponentActivity$2;
 """
-import os, re, subprocess, sys, time, urllib.request
+import os, re, subprocess, sys, time, urllib.error, urllib.request
 
 REPOS = ["https://dl.google.com/dl/android/maven2/",
          "https://repo1.maven.org/maven2/",
@@ -62,11 +62,23 @@ def fetch(url, tries=4):
     # a public repository is shared and busy: Maven Central answers 429 when it is loaded.
     # A single attempt per URL left a transitive jar missing, which only surfaced much later
     # as a missing class on the device, so retry with a growing pause.
+    # A 404 is the normal answer for every host that does not mirror the artifact (Google
+    # Maven carries no plain POM for some Kotlin BOMs, Maven Central carries no AndroidX
+    # AAR, and so on), so it must not be retried: retrying it turned the closure step into
+    # hours of sleeps and looked like a hung job.
     delay = 4
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(url, timeout=45) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if attempt == tries:
+                return None
+            print(f"    retrying {url} ({e}) in {delay}s", flush=True)
+            time.sleep(delay)
+            delay *= 3
         except Exception as e:
             if attempt == tries:
                 return None

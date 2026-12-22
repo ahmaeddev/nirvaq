@@ -16,7 +16,7 @@
         android:background="@drawable/oval_accent_tint"
         android:contentDescription="@null"
         android:padding="18dp"
-        android:src="@drawable/ide_ui_ic_search"
+        android:src="@drawable/ic_search"
         android:tint="@color/accent" />
 
     <TextView

@@ -1,2 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:shape="rectangle"><solid android:color="?attr/bSurfaceSolid" /><corners android:radius="12dp" /><stroke android:width="@dimen/hairline" android:color="?attr/bOutline" /></shape>

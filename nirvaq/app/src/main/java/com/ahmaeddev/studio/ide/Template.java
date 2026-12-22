@@ -1,7 +1,5 @@
 package com.ahmaeddev.studio.ide;
 
-import com.ahmaeddev.studio.R;
-
 public class Template {
     public final String id, category, tag, name, desc, glyph;
 

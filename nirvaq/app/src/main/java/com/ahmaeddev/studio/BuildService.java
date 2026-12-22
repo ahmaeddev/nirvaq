@@ -105,8 +105,8 @@ public class BuildService extends Service {
     }
 
     private PendingIntent openIde(Project p) {
-        Intent i = new Intent(this, p == null ? MainActivity.class : IdeActivity.class);
-        if (p != null) i.putExtra("root", p.root.getAbsolutePath());
+        Intent i = new Intent(this, p == null ? com.ahmaeddev.studio.ide.MainActivity.class : com.ahmaeddev.studio.ide.EditorActivity.class);
+        if (p != null) i.putExtra("project", com.ahmaeddev.studio.ide.ProjectRepo.idForRoot(p.root.getAbsolutePath()));
         i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         return PendingIntent.getActivity(this, 7, i, fl);

@@ -30,7 +30,7 @@ public class CrashReceiver extends BroadcastReceiver {
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(new NotificationChannel(CHANNEL, "App crashes", NotificationManager.IMPORTANCE_DEFAULT));
-        Intent open = new Intent(ctx, LogcatActivity.class).putExtra("tab", "crashes").putExtra("package", pkg)
+        Intent open = new Intent(ctx, com.ahmaeddev.studio.ide.LogsActivity.class).putExtra("tab", "crashes").putExtra("package", pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(ctx, (int) (time % 100000), open, fl);

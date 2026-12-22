@@ -18,14 +18,8 @@ public class DeviceManagerActivity extends SubActivity {
 
     @Override
     protected void onAction() {
-        Sheets.input(this, "Create virtual device", "Device name", "Pixel 9", "Create",
-                v -> v.isEmpty() ? "Enter a device name" : null,
-                v -> {
-                    String cur = prefs().getString(KEY_CUSTOM, "");
-                    prefs().edit().putString(KEY_CUSTOM, cur.isEmpty() ? v : cur + "\n" + v).apply();
-                    build();
-                    Ui.snack(this, "\u201C" + v + "\u201D created");
-                });
+        build();
+        Ui.snack(this, "Device info refreshed");
     }
 
     @Override
@@ -35,25 +29,50 @@ public class DeviceManagerActivity extends SubActivity {
 
     private void build() {
         list.removeAllViews();
-        label(list, "VIRTUAL DEVICES");
-        virtual("Pixel 8", "Android 14 \u00B7 API 34 \u00B7 arm64", "dev_pixel8", 0);
-        virtual("Pixel Tablet", "Android 14 \u00B7 API 34 \u00B7 x86_64", "dev_tablet", 1);
-        for (String n : custom()) virtual(n, "Android 16 \u00B7 API 36 \u00B7 x86_64", "dev_c_" + n, 2);
-        label(list, "PHYSICAL DEVICES");
-        View r = row(list, R.drawable.ic_phone, 3, "Galaxy S23", "USB \u00B7 Android 14 \u00B7 debugging authorised");
-        toggleRow(r, "dev_s23", true, "Connect", "Connected", "Connecting\u2026",
-                "USB \u00B7 not connected", "USB \u00B7 connected \u00B7 R5CW31", 1200);
+        label(list, "THIS PHONE");
+        row(list, R.drawable.ic_phone, 0, android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
+                "Android " + android.os.Build.VERSION.RELEASE + " \u00B7 API "
+                        + android.os.Build.VERSION.SDK_INT + " \u00B7 " + abis());
+        label(list, "HARDWARE");
+        row(list, R.drawable.ic_layers, 1, "CPU ABIs", abis());
+        row(list, R.drawable.ic_box, 2, "Memory", memory());
+        row(list, R.drawable.ic_code, 3, "Screen", screen());
+        row(list, R.drawable.ic_layers, 0, "Storage", storage());
+        label(list, "BUILD TARGET");
+        row(list, R.drawable.ic_build, 1, "APK for this phone",
+                "this device is " + android.os.Build.SUPPORTED_ABIS[0] + ", so that ABI is what its APK must carry");
+        label(list, "ADB AND DEBUGGING");
+        row(list, R.drawable.ic_term, 2, "USB debugging",
+                "any device that allows it can install an APK straight from the build screen");
     }
 
-    private List<String> custom() {
-        List<String> out = new ArrayList<>();
-        String cur = prefs().getString(KEY_CUSTOM, "");
-        if (!cur.isEmpty()) for (String s : cur.split("\n")) out.add(s);
-        return out;
+    private static String abis() {
+        StringBuilder b = new StringBuilder();
+        for (String a : android.os.Build.SUPPORTED_ABIS) {
+            if (b.length() > 0) b.append(" \u00B7 ");
+            b.append(a);
+        }
+        return b.toString();
     }
 
-    private void virtual(String name, String info, String key, int c) {
-        View r = row(list, R.drawable.ic_phone, c, name, info);
-        toggleRow(r, key, false, "Start", "Stop", "Starting\u2026", info, info + " \u00B7 running", 2200);
+    private String memory() {
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        if (am == null) return "unknown";
+        am.getMemoryInfo(mi);
+        return com.ahmaeddev.studio.core.FileUtil.human(mi.totalMem - mi.availMem) + " used of "
+                + com.ahmaeddev.studio.core.FileUtil.human(mi.totalMem);
+    }
+
+    private String storage() {
+        android.os.StatFs s = new android.os.StatFs(getFilesDir().getAbsolutePath());
+        long free = s.getAvailableBytes(), total = s.getTotalBytes();
+        return com.ahmaeddev.studio.core.FileUtil.human(total - free) + " used of "
+                + com.ahmaeddev.studio.core.FileUtil.human(total) + " on internal storage";
+    }
+
+    private String screen() {
+        android.util.DisplayMetrics d = getResources().getDisplayMetrics();
+        return d.densityDpi + " dpi \u00B7 " + d.widthPixels + " x " + d.heightPixels + " px";
     }
 }

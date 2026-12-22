@@ -13,6 +13,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.appcompat.app.AppCompatActivity;
 
 /** Shared shell for the secondary screens: top bar with back button, title and an optional action. */
@@ -30,6 +31,7 @@ public abstract class SubActivity extends AppCompatActivity {
         return null;
     }
 
+    @DrawableRes
     protected int actionIcon() {
         return 0;
     }
@@ -41,8 +43,6 @@ public abstract class SubActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        ProjectRepo.init(this);
-        Ui.applySavedTheme(this);
         setContentView(R.layout.activity_sub);
         state = getSharedPreferences("nirvaq_state", MODE_PRIVATE);
         ((TextView) findViewById(R.id.subTitle)).setText(screenTitle());
@@ -97,7 +97,7 @@ public abstract class SubActivity extends AppCompatActivity {
         parent.addView(v);
     }
 
-    protected View row(LinearLayout parent, int icon, int colorIdx, String title, String sub) {
+    protected View row(LinearLayout parent, @DrawableRes int icon, int colorIdx, String title, String sub) {
         View v = LayoutInflater.from(this).inflate(R.layout.item_row, parent, false);
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
         lp.bottomMargin = Ui.dp(this, 10);

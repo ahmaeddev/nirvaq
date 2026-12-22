@@ -17,7 +17,7 @@ import java.io.FileWriter;
 import java.io.InputStreamReader;
 
 /**
- * Catches everything that would otherwise kill the app silently and opens {@link CrashActivity}
+ * Catches everything that would otherwise kill the app silently and opens {@link com.ahmaeddev.studio.ide.LogsActivity}
  * with the report and a copy button.
  *
  * <p>The screen runs in its own process ({@code :crash}), because the process that crashed is about
@@ -55,7 +55,7 @@ public final class CrashHandler {
     private static void show(Context c, String report) {
         // an Intent cannot carry a huge trace (StackOverflowError), so cut it
         if (report.length() > 60000) report = report.substring(0, 60000);
-        Intent i = new Intent(c, CrashActivity.class);
+        Intent i = new Intent(c, com.ahmaeddev.studio.ide.LogsActivity.class);
         i.putExtra(EXTRA_TRACE, report);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
         // after a crash the old screens are dead; on the next launch keep them so "close" returns there

@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:insetTop="@dimen/space_half" android:insetBottom="@dimen/space_half"><shape xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:shape="rectangle"><solid android:color="?attr/bSurfaceHigh" /><corners android:radius="48dp" /></shape>
-</inset>

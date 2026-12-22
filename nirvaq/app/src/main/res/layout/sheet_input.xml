@@ -38,7 +38,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:background="@drawable/ide_bg_btn_primary"
+            android:background="@drawable/bg_btn_primary"
             android:gravity="center"
             android:text="Save"
             android:textColor="@color/white"

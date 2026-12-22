@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -22,25 +23,26 @@ public class TemplateAdapter extends ListAdapter<Template, TemplateAdapter.VH> {
     public TemplateAdapter(OnPick cb) {
         super(new DiffUtil.ItemCallback<Template>() {
             @Override
-            public boolean areItemsTheSame(Template a, Template b) {
+            public boolean areItemsTheSame(@NonNull Template a, @NonNull Template b) {
                 return a.id.equals(b.id);
             }
 
             @Override
-            public boolean areContentsTheSame(Template a, Template b) {
+            public boolean areContentsTheSame(@NonNull Template a, @NonNull Template b) {
                 return a.id.equals(b.id);
             }
         });
         this.cb = cb;
     }
 
+    @NonNull
     @Override
-    public VH onCreateViewHolder(ViewGroup parent, int viewType) {
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         return new VH(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_template, parent, false));
     }
 
     @Override
-    public void onBindViewHolder(VH h, int position) {
+    public void onBindViewHolder(@NonNull VH h, int position) {
         Template t = getItem(position);
         h.name.setText(t.name);
         h.desc.setText(t.desc);

@@ -128,7 +128,7 @@ public final class Locales {
 
     /** Relaunch the task so every screen is rebuilt with the new language or direction. */
     public static void restart(Activity a) {
-        Intent intent = new Intent(a, com.ahmaeddev.studio.MainActivity.class);
+        Intent intent = new Intent(a, com.ahmaeddev.studio.ide.MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         a.startActivity(intent);
         a.finishAffinity();

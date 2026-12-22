@@ -1,7 +1,5 @@
 package com.ahmaeddev.studio.ide;
 
-import com.ahmaeddev.studio.R;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
