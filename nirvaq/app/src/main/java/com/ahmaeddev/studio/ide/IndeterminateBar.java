@@ -41,6 +41,14 @@ public class IndeterminateBar extends View {
         invalidate();
     }
 
+    /** Back to the looping animation, for work that reports no percentage yet. */
+    public void setIndeterminate() {
+        determinate = false;
+        progress = 0f;
+        start();
+        invalidate();
+    }
+
     private void start() {
         if (anim != null || determinate) return;
         anim = ValueAnimator.ofFloat(0f, 1f);

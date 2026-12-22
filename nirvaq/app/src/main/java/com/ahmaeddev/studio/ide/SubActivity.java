@@ -120,36 +120,23 @@ public abstract class SubActivity extends AppCompatActivity {
         a.setTextColor(androidx.core.content.ContextCompat.getColor(this, primary ? R.color.accent : R.color.text2));
     }
 
-    /**
-     * Row whose pill button flips between two states (Install/Remove, Start/Stop, Add/Remove).
-     * The change is simulated: a progress bar runs for {@code ms}, then the state is saved.
-     */
-    protected void toggleRow(final View row, final String key, boolean def, final String offLabel,
-                             final String onLabel, final String busyLabel, final String subOff,
-                             final String subOn, final long ms) {
-        final TextView sub = row.findViewById(R.id.rSub);
-        final TextView act = row.findViewById(R.id.rAction);
-        final IndeterminateBar bar = row.findViewById(R.id.rBar);
-        final boolean[] busy = {false};
-        final Runnable paint = () -> {
-            boolean on = flag(key, def);
-            sub.setText(on ? subOn : subOff);
-            pill(row, on ? onLabel : offLabel, !on);
-        };
-        paint.run();
-        act.setOnClickListener(v -> {
-            if (busy[0]) return;
-            busy[0] = true;
-            boolean on = flag(key, def);
-            pill(row, busyLabel, false);
-            bar.setVisibility(View.VISIBLE);
-            main.postDelayed(() -> {
-                setFlag(key, !on);
-                bar.setVisibility(View.GONE);
-                busy[0] = false;
-                paint.run();
-            }, on ? ms / 3 : ms);
-        });
-        Ui.press(act, act, 0.92f);
+    // ---- language and permissions --------------------------------------------------------
+
+    /** English, left to right, on every device: the interface never mirrors. */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.ahmaeddev.studio.core.Locales.wrap(base));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
+        super.onRequestPermissionsResult(code, perms, grants);
+        Perms.result(this, code);
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, android.content.Intent data) {
+        super.onActivityResult(code, result, data);
+        Perms.result(this, code);
     }
 }

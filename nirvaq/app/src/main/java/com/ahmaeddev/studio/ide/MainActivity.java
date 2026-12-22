@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -25,12 +26,23 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.ahmaeddev.studio.build.GitHelper;
+import com.ahmaeddev.studio.core.Locales;
+import com.ahmaeddev.studio.core.Perm;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity implements HomeAdapter.Listener {
+
+    /** English, left to right, on every device: the interface never mirrors. */
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Locales.wrap(base));
+    }
 
     private static final int M_TERMINAL = 1, M_SDK = 2, M_LIB = 3, M_DEVICE = 4, M_NOTIF = 5, M_LOGS = 99, M_THEME = 6, M_SETTINGS = 7;
     private static final int A_OPEN = 1, A_BUILD = 2, A_RENAME = 3, A_REMOVE = 4, A_SETTINGS = 5, A_AAR = 6, A_JAR = 7;
@@ -41,7 +53,7 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
     private View searchBar;
     private EditText searchField;
     private ImageButton btnSearch, searchClear;
-    private boolean searching;
+    private boolean searching, nudged;
     private String query = "";
     private boolean firstLoad = true;
 
@@ -66,9 +78,14 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                     v -> startActivity(new Intent(this, LogsActivity.class))), 1200);
         }
         if (s == null) {
-            getWindow().getDecorView().post(() -> Sheets.notice(this, "Experimental version",
-                    "This is a test build of NIRVAQ IDE, not a stable release.\n\nFeatures can change or break, and project data may be lost between versions. "
-                            + "Builds are simulated on this device for now, so keep a copy of anything important.", "I understand"));
+            getWindow().getDecorView().post(() -> Sheets.confirm(this, "Experimental version",
+                    "This is a test build of NIRVAQ IDE, not a stable release: features can change, and project data"
+                            + " may be lost between versions.\n\nBuilds run for real here. The engine compiles the sources,"
+                            + " links the resources and signs an APK on this device.\n\nNext, NIRVAQ asks for the permissions"
+                            + " an IDE needs:\n\u2022 Files and storage, to read and write project folders\n"
+                            + "\u2022 Battery optimisation exemption, so a long build is not killed\n"
+                            + "\u2022 Notifications, to report a finished build",
+                    "Grant permissions", false, () -> Perms.ask(this)));
         }
 
         list = findViewById(R.id.list);
@@ -107,6 +124,24 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         super.onStart();
         repo.setListener(this::refresh);
         refresh();
+        if (!nudged && Prefs.getB("perm_asked", false) && !Perm.files(this)) {
+            nudged = true;
+            getWindow().getDecorView().postDelayed(() -> Ui.snack(this,
+                    "Files access is off, so project folders cannot be read or written", "Review", v -> Perms.ask(this)),
+                    Prefs.reduceMotion() ? 0 : 600);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
+        super.onRequestPermissionsResult(code, perms, grants);
+        Perms.result(this, code);
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        Perms.result(this, code);
     }
 
     @Override
@@ -121,7 +156,9 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         String created = intent.getStringExtra("created");
         if (created != null) {
             refresh();
-            Ui.snack(this, "Project \u201C" + created + "\u201D created");
+            String git = intent.getStringExtra("gitError");
+            if (git == null) Ui.snack(this, "Project \u201C" + created + "\u201D created");
+            else Sheets.info(this, "Repository not created", git);
         }
     }
 
@@ -276,19 +313,65 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
         pickFolder.launch(null);
     }
 
+    /** A folder picked in the system picker: turn the tree URI into the folder it points at. */
     private void onFolderPicked(Uri uri) {
         if (uri == null) return;
-        String seg = uri.getLastPathSegment() == null ? "Project" : uri.getLastPathSegment();
-        String name = seg.substring(Math.max(seg.lastIndexOf('/'), seg.lastIndexOf(':')) + 1);
-        if (name.isEmpty()) name = "Imported project";
+        String path = treePath(uri);
+        if (path == null) {
+            Sheets.info(this, "Folder not supported",
+                    "This picker returned a place NIRVAQ cannot read as an ordinary folder.\n\n"
+                            + "Open a folder under the shared storage instead (Downloads, Documents, or a folder you"
+                            + " created there); those are the folders the engine can build in.");
+            return;
+        }
+        final File dir = new File(path);
+        if (!Perm.files(this) && !Perm.writable(dir)) {
+            Sheets.confirm(this, "Storage access needed",
+                    "Opening " + path + " means reading the files inside it.\n\nOn the next screen allow"
+                            + " \u201cAll files access\u201d for NIRVAQ IDE.", "Allow", false,
+                    () -> Perms.ask(this, () -> openFolder(dir)));
+            return;
+        }
+        openFolder(dir);
+    }
+
+    /** A SAF tree URI from the system picker becomes the real path, or null when it is not one. */
+    private static String treePath(Uri uri) {
+        try {
+            if ("file".equals(uri.getScheme())) return uri.getPath();
+            if (!"content".equals(uri.getScheme())) return null;
+            if (!"com.android.externalstorage.documents".equals(uri.getAuthority())) return null;
+            String doc = android.provider.DocumentsContract.getTreeDocumentId(uri);
+            if (doc == null) return null;
+            int i = doc.indexOf(':');
+            String volume = i < 0 ? doc : doc.substring(0, i);
+            String relative = i < 0 ? "" : doc.substring(i + 1);
+            String base = "primary".equals(volume)
+                    ? android.os.Environment.getExternalStorageDirectory().getAbsolutePath()
+                    : "/storage/" + volume;
+            return relative.isEmpty() ? base : base + "/" + relative;
+        } catch (Throwable t) {
+            LogStore.w("Projects", "cannot resolve " + uri + ": " + t);
+            return null;
+        }
+    }
+
+    /** Adopts the folder as a real project: the engine reads its sources and can build them. */
+    private void openFolder(File dir) {
+        if (!dir.isDirectory()) {
+            Sheets.info(this, "Folder is gone", "NIRVAQ can no longer find " + dir.getAbsolutePath() + ".");
+            return;
+        }
         Project p = new Project();
-        p.name = name;
-        p.pkg = "imported." + name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        p.location = uri.toString();
-        p.tile = (int) (Math.random() * 4);
+        p.name = dir.getName();
+        p.pkg = "imported." + p.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        p.location = dir.getAbsolutePath();
+        p.tile = Math.abs(p.name.hashCode() % Ui.TILE.length);
         p.glyph = "folder";
+        p.git = GitHelper.isRepo(dir);
+        if (p.git) p.branch = GitHelper.currentBranch(dir);
         repo.add(p);
-        Ui.snack(this, "Opened \u201C" + name + "\u201D");
+        Ui.snack(this, "Opened \u201C" + p.name + "\u201D");
     }
 
     @Override

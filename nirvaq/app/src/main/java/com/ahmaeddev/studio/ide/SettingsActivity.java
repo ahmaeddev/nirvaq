@@ -1,6 +1,7 @@
 package com.ahmaeddev.studio.ide;
 
 import com.ahmaeddev.studio.R;
+import com.ahmaeddev.studio.core.Perm;
 
 import android.content.pm.PackageInfo;
 import android.widget.LinearLayout;
@@ -106,6 +107,19 @@ public class SettingsActivity extends SettingsBase {
         choice(c, R.drawable.ic_term, 0, "Font size", tsz, () -> Math.max(0, Math.min(7, (Prefs.terminalFont() - 10) / 2)),
                 i -> Prefs.i("term_font", 10 + i * 2));
 
+        label(list, "PERMISSIONS");
+        c = card();
+        action(c, R.drawable.ic_warn, 0, "App permissions", Perm.summary(this), false, () -> Perms.ask(this));
+        action(c, R.drawable.ic_folder_open, 1, "Files and storage", Perm.files(this)
+                ? "Granted: the engine can read and write project folders"
+                : "Not granted: folders outside the app cannot be written", false, () -> Perms.ask(this));
+        action(c, R.drawable.ic_bolt, 2, "Battery optimisation", Perm.battery(this)
+                ? "Exempt: Android will not stop a long build"
+                : "Optimised: Android may stop a build that runs long", false, () -> Perms.ask(this));
+        action(c, R.drawable.ic_bell, 3, "Notifications", Perm.notifications(this)
+                ? "Granted: a finished build can be posted"
+                : "Not granted: build results stay inside the app", false, () -> Perms.ask(this));
+
         label(list, "DATA");
         c = card();
         action(c, R.drawable.ic_image, 0, "Remove unused icons", "Frees launcher images no project uses", false, () -> {
@@ -126,9 +140,10 @@ public class SettingsActivity extends SettingsBase {
             send.putExtra(android.content.Intent.EXTRA_TEXT, a.toString());
             startActivity(android.content.Intent.createChooser(send, "Export projects"));
         });
-        action(c, R.drawable.ic_history, 1, "Restore demo projects", "Adds the three sample projects back", false, () -> {
+        action(c, R.drawable.ic_history, 1, "Rescan project folders",
+                "Re-reads every project folder on disk and adopts the ones the engine can build", false, () -> {
             ProjectRepo.get().restoreDemo();
-            Ui.snack(this, "Demo projects restored");
+            Ui.snack(this, "Project folders rescanned");
         });
         action(c, R.drawable.ic_set, 3, "Reset settings", "Back to the defaults", true, () ->
                 Sheets.confirm(this, "Reset settings?", "Every option on this screen returns to its default value.", "Reset", true, () -> {

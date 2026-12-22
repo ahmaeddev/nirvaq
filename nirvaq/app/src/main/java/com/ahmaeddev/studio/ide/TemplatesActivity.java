@@ -16,6 +16,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 public class TemplatesActivity extends AppCompatActivity {
 
+    /** English, left to right, on every device: the interface never mirrors. */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.ahmaeddev.studio.core.Locales.wrap(base));
+    }
+
     private TemplateAdapter adapter;
     private RecyclerView list;
     private View none, chipAll, chipViews, chipCompose;

@@ -91,21 +91,14 @@ public final class Locales {
         if (base == null) return null;
         String t = tag(base);
         Locale locale = t.isEmpty() ? null : Locale.forLanguageTag(t);
-        Locale system;
-        if (Build.VERSION.SDK_INT >= 24) {
-            LocaleList l = LocaleList.getDefault();
-            system = l.size() > 0 ? l.get(0) : Locale.getDefault();
-        } else {
-            system = Locale.getDefault();
-        }
-        Locale effective = locale != null ? locale : system;
-        if (locale != null) Locale.setDefault(locale);
+        // The interface is English on every device, an Arabic one included: strings and layout both
+        // come from here, so no screen can drift back to the device locale.
+        Locale effective = locale != null ? locale : Locale.ENGLISH;
+        Locale.setDefault(effective);
 
         Configuration cfg = new Configuration(base.getResources().getConfiguration());
-        if (locale != null) {
-            if (Build.VERSION.SDK_INT >= 24) cfg.setLocales(new LocaleList(locale));
-            else cfg.locale = locale;
-        }
+        if (Build.VERSION.SDK_INT >= 24) cfg.setLocales(new LocaleList(effective));
+        else cfg.locale = effective;
         int dir = direction(base);
         if (dir == 1) cfg.setLayoutDirection(Locale.US);                 // force LTR
         else if (dir == 2) cfg.setLayoutDirection(Locale.forLanguageTag("ar")); // force RTL

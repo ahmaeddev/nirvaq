@@ -76,6 +76,18 @@ public final class Prefs {
     // ---- git / build ---------------------------------------------------------------------
     public static String gitName() { return getS("git_name", ""); }
     public static String gitEmail() { return getS("git_email", ""); }
+
+    /** The name a commit records: the user's own, or the account this app is signed in as. */
+    public static String commitName() {
+        String n = gitName();
+        return n == null || n.isEmpty() ? "ahmaeddev" : n;
+    }
+
+    /** The address a commit records: the user's own, or GitHub's no-reply address for them. */
+    public static String commitEmail() {
+        String e = gitEmail();
+        return e == null || e.isEmpty() ? "ahmaeddev@users.noreply.github.com" : e;
+    }
     public static boolean release() { return "release".equals(getS("variant", "debug")); }
     public static boolean parallel() { return getB("parallel", true); }
     public static boolean offline() { return getB("offline", false); }

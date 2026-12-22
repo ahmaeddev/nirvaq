@@ -4,6 +4,12 @@ import com.ahmaeddev.studio.R;
 
 import android.widget.LinearLayout;
 
+import com.ahmaeddev.studio.build.GitHelper;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
 
 /** Edit the details of one project. */
@@ -21,8 +27,22 @@ public class ProjectSettingsActivity extends SettingsBase {
         super.onCreate(s);
     }
 
+
+
+    /** Saves the edits, keeping the Git flags equal to what is really on disk. */
     private void save() {
+        File root = Engine.root(this, p);
+        p.git = GitHelper.isRepo(root);
+        if (p.git) {
+            String real = GitHelper.currentBranch(root);
+            if (!real.isEmpty()) p.branch = real;
+        }
         ProjectRepo.get().update(p);
+    }
+
+    private static String gitBranch(File root) {
+        String b = GitHelper.currentBranch(root);
+        return b.isEmpty() ? "unknown" : b;
     }
 
     private static String[] sdkLabels() {
@@ -80,12 +100,18 @@ public class ProjectSettingsActivity extends SettingsBase {
         if (!TemplateCatalog.byId(p.templateId).isCompose()) {
             sw(c, R.drawable.ic_layers, 1, "View Binding", null, () -> p.viewBinding, v -> { p.viewBinding = v; save(); });
         }
-        sw(c, R.drawable.ic_git, 2, "Git repository", "Shows the branch chip on the card", () -> p.git, v -> {
-            p.git = v;
-            if (v && (p.branch == null || p.branch.isEmpty())) p.branch = "main";
-            if (!v) p.branch = "";
-            save();
-        });
+
+        label(list, "SOURCE CONTROL");
+        c = card();
+        final File root = Engine.root(this, p);
+        final boolean repo = GitHelper.isRepo(root);
+        action(c, R.drawable.ic_git, 2, repo ? "Repository" : "No repository yet",
+                repo ? "Git repository on branch " + gitBranch(root) : "Tap to create a .git folder in this project",
+                false, () -> gitSheet(root, repo));
+        if (!p.remote.isEmpty()) {
+            action(c, R.drawable.ic_link, 1, "Remote", p.remote, false, () ->
+                    Sheets.info(this, "Remote", p.remote + "\n\nBranch: " + gitBranch(root)));
+        }
 
         label(list, "TOOLS");
         c = card();
@@ -110,5 +136,92 @@ public class ProjectSettingsActivity extends SettingsBase {
                             ProjectRepo.get().remove(p.id);
                             finish();
                         }));
+    }
+
+    // ---- source control, on the real repository -------------------------------------------------
+
+    private void gitSheet(File root, boolean repo) {
+        if (!repo) {
+            Sheets.confirm(this, "Initialise a repository?",
+                    "Creates a real .git folder in " + root.getAbsolutePath()
+                            + " and commits everything already in it.", "Initialise", false, () -> gitInit(root));
+            return;
+        }
+        List<Sheets.Item> items = new ArrayList<>();
+        items.add(new Sheets.Item(0, R.drawable.ic_save, "Commit all changes"));
+        items.add(new Sheets.Item(1, R.drawable.ic_history, "Show status"));
+        items.add(new Sheets.Item(2, R.drawable.ic_git, "List branches"));
+        Sheets.actions(this, "Source control", "Branch " + gitBranch(root), items, i -> {
+            if (i == 0) gitCommit(root);
+            else if (i == 1) gitStatus(root);
+            else gitBranches(root);
+        });
+    }
+
+    private void gitInit(File root) {
+        run("Repository created", () -> {
+            String b = GitHelper.init(root, "main");
+            String first = GitHelper.commit(root, "Initial commit", Prefs.commitName(), Prefs.commitEmail());
+            return "Branch " + b + " \u00B7 " + first;
+        });
+    }
+
+    private void gitCommit(File root) {
+        Sheets.input(this, "Commit message", "What changed?", "", "Commit",
+                v -> v.trim().isEmpty() ? "Enter a message" : null,
+                msg -> run("Commit finished", () -> GitHelper.commit(root, msg.trim(),
+                        Prefs.commitName(), Prefs.commitEmail())));
+    }
+
+    private void gitStatus(File root) {
+        detailed("Git status", () -> GitHelper.status(root));
+    }
+
+    private void gitBranches(File root) {
+        detailed("Branches", () -> {
+            StringBuilder sb = new StringBuilder();
+            for (String n : GitHelper.branches(root)) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(n);
+            }
+            if (sb.length() == 0) return "No branches yet";
+            return sb.toString() + "\n\nChecked out: " + gitBranch(root);
+        });
+    }
+
+    /** Runs real Git work off the UI thread, then reports what it returned. */
+    private void run(String busy, Callable<String> work) {
+        Ui.snack(this, busy);
+        gitThread(work, false, null);
+    }
+
+    private void detailed(String title, Callable<String> work) {
+        gitThread(work, true, title);
+    }
+
+    private void gitThread(Callable<String> work, boolean asSheet, String title) {
+        new Thread(() -> {
+            String out = null, err = null;
+            try {
+                out = work.call();
+            } catch (Throwable t) {
+                LogStore.e("Git", "failed", t);
+                err = t.getMessage() == null ? t.toString() : t.getMessage();
+            }
+            final String o = out, e = err;
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (e != null) {
+                    Sheets.info(this, "Git error", e);
+                    return;
+                }
+                if (asSheet) Sheets.info(this, title, o);
+                else {
+                    save();
+                    Ui.snack(this, o);
+                    recreate();
+                }
+            });
+        }, "git").start();
     }
 }

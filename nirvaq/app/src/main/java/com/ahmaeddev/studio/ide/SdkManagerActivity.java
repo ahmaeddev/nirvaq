@@ -12,8 +12,6 @@ import android.widget.TextView;
 
 public class SdkManagerActivity extends SubActivity {
 
-    private static final String[] SIZES = {"62 MB", "63 MB", "65 MB", "68 MB", "70 MB", "74 MB", "78 MB", "82 MB",
-            "86 MB", "92 MB", "96 MB", "101 MB", "104 MB"};
     private View tabA, tabB;
     private boolean platforms = true;
 

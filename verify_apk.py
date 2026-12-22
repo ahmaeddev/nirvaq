@@ -229,6 +229,71 @@ def manifest_classes(man):
     return out
 
 
+# ---- the new checks --------------------------------------------------------------------
+
+# Every permission the feature set in the interface needs: declaring each one is what makes
+# Android able to ask for it at run time, and asking is what makes the feature usable.
+REQUIRED_PERMS = [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.WAKE_LOCK",
+]
+
+# Wording that promised work the app was not doing. None of it may survive into the APK.
+FORBIDDEN_TEXT = [
+    "Builds are simulated",
+    "Shallow clone",
+    "Restore demo projects",
+    "Shows the branch chip on the card",
+]
+
+
+def apk_bytes(apk):
+    """(entry name, raw bytes) for the parts of an APK that carry text: dex, arsc, compiled XML."""
+    out = []
+    with zipfile.ZipFile(apk) as z:
+        for n in z.namelist():
+            if n.endswith('.dex') or n == 'resources.arsc' or n.endswith('.xml'):
+                out.append((n, z.read(n)))
+    return out
+
+
+def carries(haystack, needle):
+    """True when the text occurs as UTF-8 or UTF-16: both are how Android stores strings."""
+    return needle.encode('utf-8') in haystack or needle.encode('utf-16-le') in haystack
+
+
+def layout_report(res):
+    """Every layout file: parses, and its root lays out left to right."""
+    import xml.etree.ElementTree as ET
+    d = os.path.join(res, 'layout')
+    if not os.path.isdir(d):
+        return None
+    total, ltr, broken = 0, [], []
+    for f in sorted(os.listdir(d)):
+        if not f.endswith('.xml'):
+            continue
+        total += 1
+        try:
+            root = ET.parse(os.path.join(d, f)).getroot()
+        except Exception as e:
+            broken.append((f, str(e)))
+            continue
+        if root.tag == 'merge':
+            continue
+        A = '{http://schemas.android.com/apk/res/android}'
+        if root.get(A + 'layoutDirection') != 'ltr':
+            ltr.append(f)
+    return total, ltr, broken
+
+
 def main():
     argv = sys.argv[1:]
     apk = None; res = None; man = None; required = []
@@ -330,6 +395,83 @@ def main():
             print("  %d component name(s) in %s all resolve in the dex" % (len(mc), man))
     else:
         print("  no manifest found - skipped")
+
+    # ---- permissions: declared here, asked for on the device -------------------------------
+
+    print("\npermission audit")
+    if man and os.path.isfile(man):
+        declared = set(re.findall(r'<uses-permission[^>]*android:name="([^"]+)"', open(man, encoding='utf-8').read()))
+        apkman = next((b for n, b in apk_bytes(apk) if n == 'AndroidManifest.xml'), b'')
+        lost = []
+        for perm in REQUIRED_PERMS:
+            if perm not in declared:
+                ok = False; print("  UNDECLARED %s   (missing from %s)" % (perm, man))
+            elif not carries(apkman, perm):
+                lost.append(perm)
+        if not lost:
+            print("  %d required permission(s) declared and present in the packaged manifest" % len(REQUIRED_PERMS))
+        else:
+            ok = False
+            for perm in lost: print("  DROPPED %s   (declared in %s but absent from the APK manifest)" % (perm, man))
+    else:
+        print("  no manifest found - skipped")
+
+    # ---- the interface is English and left to right, whatever the device is ----------------
+
+    print("\nlanguage and direction")
+    if man and os.path.isfile(man):
+        mtxt = open(man, encoding='utf-8').read()
+        if 'android:supportsRtl="false"' not in mtxt:
+            ok = False; print("  %s does not declare android:supportsRtl=\"false\"" % man)
+        elif 'android:supportsRtl="true"' in mtxt:
+            ok = False; print("  %s still declares android:supportsRtl=\"true\" somewhere" % man)
+        else:
+            print("  supportsRtl is false: the system will not mirror the interface")
+    if 'Lcom/ahmaeddev/studio/core/Locales;' in union:
+        print("  Locales is in the dex, so every activity can pin the locale and the direction")
+    else:
+        ok = False; print("  MISSING Lcom/ahmaeddev/studio/core/Locales;   (nothing would pin the locale)")
+    if 'Lcom/ahmaeddev/studio/ide/Perms;' in union:
+        print("  Perms is in the dex: the run-time permission flow ships with the app")
+    else:
+        ok = False; print("  MISSING Lcom/ahmaeddev/studio/ide/Perms;   (no run-time permission flow)")
+
+    lr = layout_report(res) if res else None
+    if lr:
+        total, noLtr, broken = lr
+        if broken:
+            ok = False
+            for f, e in broken[:10]: print("  MALFORMED %s   (%s)" % (f, e))
+            print("  %d of %d layout file(s) do not parse" % (len(broken), total))
+        else:
+            print("  %d layout file(s) parse as XML" % total)
+        if noLtr:
+            ok = False
+            for f in noLtr[:10]: print("  NOT LTR %s   (root lacks android:layoutDirection=\"ltr\")" % f)
+        else:
+            print("  every layout root lays out left to right")
+        compiled = [b for n, b in apk_bytes(apk) if n.endswith('.xml')]
+        if compiled and not any(carries(b, 'layoutDirection') for b in compiled):
+            ok = False; print("  no packaged layout carries a layoutDirection attribute")
+        else:
+            print("  the packaged layouts carry the direction attribute")
+    else:
+        print("  no layout dir found - skipped")
+
+    # ---- wording the app does not stand behind ---------------------------------------------
+
+    print("\nplaceholder wording")
+    payload = apk_bytes(apk)
+    found = []
+    for phrase in FORBIDDEN_TEXT:
+        for n, b in payload:
+            if carries(b, phrase):
+                found.append((phrase, n)); break
+    if found:
+        ok = False
+        for phrase, n in found: print("  STILL PRESENT %r   (found in %s)" % (phrase, n))
+    else:
+        print("  none of the %d retracted phrase(s) survive anywhere in the APK" % len(FORBIDDEN_TEXT))
 
     print("\nVERIFY: %s" % ("PASS" if ok else "FAIL"))
     sys.exit(0 if ok else 1)

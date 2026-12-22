@@ -266,10 +266,10 @@ public class HomeAdapter extends ListAdapter<HomeAdapter.Row, RecyclerView.ViewH
             tags.setVisibility(r.compact ? View.GONE : View.VISIBLE);
 
             // tile: user icon or tinted glyph
-            Project fake = new Project();
-            fake.id = r.id;
-            fake.hasIcon = r.hasIcon;
-            Bitmap bmp = Icons.get(c, fake);
+            Project entry = new Project();
+            entry.id = r.id;
+            entry.hasIcon = r.hasIcon;
+            Bitmap bmp = Icons.get(c, entry);
             if (bmp != null) {
                 tile.setBackground(null);
                 tile.setPadding(0, 0, 0, 0);

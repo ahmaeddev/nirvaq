@@ -10,4 +10,5 @@
     android:paddingEnd="36dp"
     android:textColor="@color/text"
     android:textSize="15sp"
-    app:fontFamily="@font/inter_medium" />
+    app:fontFamily="@font/inter_medium"
+    android:layoutDirection="ltr" />

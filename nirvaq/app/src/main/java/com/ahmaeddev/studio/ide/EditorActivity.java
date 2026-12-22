@@ -45,6 +45,12 @@ import java.util.regex.Pattern;
 /** Full-screen code editor: tabs, file tree, find and replace, undo/redo, auto indent and a status bar. */
 public class EditorActivity extends AppCompatActivity {
 
+    /** English, left to right, on every device: the interface never mirrors. */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.ahmaeddev.studio.core.Locales.wrap(base));
+    }
+
     private static final int M_SAVE = 1, M_FIND = 2, M_GOTO = 3, M_NEW = 4, M_SETTINGS = 5, M_SAVE_ONE = 6, M_AAR = 7, M_JAR = 8, M_ISSUES = 9, M_PROJ_FIND = 10, M_LIBS = 11, M_SIGN = 12, M_LOGS = 13;
 
     /** One undoable change: text[start, start+added) was text "removed" before. */

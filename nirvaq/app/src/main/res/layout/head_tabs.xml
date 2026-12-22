@@ -6,7 +6,8 @@
     android:paddingStart="16dp"
     android:paddingTop="4dp"
     android:paddingEnd="16dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:layoutDirection="ltr">
 
     <TextView
         android:id="@+id/tabA"

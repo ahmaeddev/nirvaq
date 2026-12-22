@@ -27,6 +27,8 @@ public class Project {
     public String versionName = "1.0.0";
     public int versionCode = 1;
     public String location = "";
+    /** The URL a project was cloned from, empty when it was not cloned. */
+    public String remote = "";
     public boolean kts = true;
     public boolean viewBinding = true;
     public boolean git = true;
@@ -39,7 +41,8 @@ public class Project {
                 .put("iconStamp", iconStamp).put("templateId", templateId)
                 .put("minSdk", minSdk).put("targetSdk", targetSdk).put("compileSdk", compileSdk)
                 .put("versionName", versionName).put("versionCode", versionCode)
-                .put("location", location).put("kts", kts).put("vb", viewBinding).put("git", git);
+                .put("location", location).put("remote", remote)
+                .put("kts", kts).put("vb", viewBinding).put("git", git);
         return o;
     }
 
@@ -63,6 +66,7 @@ public class Project {
         p.versionName = o.optString("versionName", "1.0.0");
         p.versionCode = o.optInt("versionCode", 1);
         p.location = o.optString("location", "");
+        p.remote = o.optString("remote", "");
         p.kts = o.optBoolean("kts", true);
         p.viewBinding = o.optBoolean("vb", true);
         p.git = o.optBoolean("git", true);

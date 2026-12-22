@@ -7,6 +7,7 @@ import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.CreateBranchCommand;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
+import org.eclipse.jgit.lib.ProgressMonitor;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.treewalk.filter.PathFilterGroup;
@@ -45,12 +46,34 @@ public final class GitHelper {
     }
 
     public static void clone(String url, File dir, String branch, String user, String token) throws Exception {
+        clone(url, dir, branch, user, token, false, null);
+    }
+
+    /**
+     * The same clone with the knobs this engine can really turn on: a progress monitor the caller
+     * watches, one branch only, and tag objects skipped.
+     *
+     * <p>JGit 5.13 has no shallow-clone support, so "fast" means exactly this and nothing more:
+     * the other branches and the tags are not fetched.</p>
+     */
+    public static void clone(String url, File dir, String branch, String user, String token,
+                             boolean fast, ProgressMonitor monitor) throws Exception {
         CloneCommand c = Git.cloneRepository().setURI(url.trim()).setDirectory(dir);
         if (branch != null && !branch.trim().isEmpty()) c.setBranch(branch.trim());
+        if (fast) c.setCloneAllBranches(false).setNoTags();
+        if (monitor != null) c.setProgressMonitor(monitor);
         CredentialsProvider cp = creds(user, token);
         if (cp != null) c.setCredentialsProvider(cp);
         Git g = c.call();
         g.close();
+    }
+
+    /** A real {@code git init}: writes .git inside {@code dir} on the branch asked for. */
+    public static String init(File dir, String branch) throws Exception {
+        String b = branch == null || branch.trim().isEmpty() ? "main" : branch.trim();
+        try (Git g = Git.init().setDirectory(dir).setInitialBranch(b).call()) {
+            return g.getRepository().getBranch();
+        }
     }
 
     public static String status(File root) throws Exception {
@@ -88,6 +111,7 @@ public final class GitHelper {
             String n = name == null || name.isEmpty() ? "AhmaedDev Studio" : name;
             String e = email == null || email.isEmpty() ? "ahmaeddev@localhost" : email;
             org.eclipse.jgit.revwalk.RevCommit rc = g.commit().setMessage(message).setAuthor(n, e).setCommitter(n, e).call();
+            if (rc == null) return "Nothing to commit: the working tree is unchanged";
             return "Committed " + rc.getId().abbreviate(8).name() + ": " + message;
         }
     }
