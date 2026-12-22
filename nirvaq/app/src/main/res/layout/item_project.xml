@@ -162,7 +162,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <com.nirvaq.ide.IndeterminateBar
+            <com.ahmaeddev.studio.ide.IndeterminateBar
                 android:id="@+id/progress"
                 android:layout_width="120dp"
                 android:layout_height="3dp"

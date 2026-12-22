@@ -21,7 +21,7 @@
             android:layout_height="218dp"
             android:background="@drawable/bg_pv">
 
-            <com.nirvaq.ide.PreviewView
+            <com.ahmaeddev.studio.ide.PreviewView
                 android:id="@+id/pv"
                 android:layout_width="108dp"
                 android:layout_height="194dp"

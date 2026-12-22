@@ -278,7 +278,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <com.nirvaq.ide.GutterView
+                    <com.ahmaeddev.studio.ide.GutterView
                         android:id="@+id/gutter"
                         android:layout_width="48dp"
                         android:layout_height="match_parent" />
@@ -291,7 +291,7 @@
                         android:overScrollMode="never"
                         android:scrollbars="none">
 
-                        <com.nirvaq.ide.CodeEditText
+                        <com.ahmaeddev.studio.ide.CodeEditText
                             android:id="@+id/code"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

@@ -1,26 +1,53 @@
 #!/usr/bin/env python3
-"""Fail the build when a class the app needs is not actually inside the dex.
+"""Fail the build when something the app needs is not actually inside the APK.
 
-D8 will happily dex a library whose supertype never made it into the dependency
-closure, and you only find out on the device:
+Two families of breakage have shipped from this repo already:
 
-    java.lang.NoClassDefFoundError: Failed resolution of:
-        Landroidx/activity/ComponentActivity$2;
-    Caused by: java.lang.ClassNotFoundException: androidx.activity.ComponentActivity$2
+1. a class the app calls is absent from the dex. D8 happily dexes a library
+   whose supertype never made it into the dependency closure, and you only find
+   out on the device:
 
-That is how the 1.0.0 APK shipped broken twice: the resolver kept
-lifecycle-common at 2.0.0 while androidx.activity:1.8.0 needs 2.6.2, so the
-interface ComponentActivity$2 implements was simply absent.
+       java.lang.NoClassDefFoundError: Failed resolution of:
+           Landroidx/activity/ComponentActivity$2;
 
-Usage: verify_apk.py <apk> [required.class.Name ...]
+   That is how 1.0.0 shipped broken twice: the resolver kept lifecycle-common
+   at 2.0.0 while androidx.activity:1.8.0 needs 2.6.2.
+
+2. a class named only inside a resource or the manifest is absent from the dex.
+   The resource table stores the name as a string and the framework resolves it
+   by reflection at inflate time, so the compiler never looks at it:
+
+       android.view.InflateException: Binary XML file line #12:
+           Error inflating class com.nirvaq.ide.PreviewView
+       Caused by: java.lang.ClassNotFoundException: com.nirvaq.ide.PreviewView
+
+   That is how the 4.0.1 build shipped: the IDE's Java sources were moved to
+   package com.ahmaeddev.studio.ide but the layouts still named the old
+   com.nirvaq.ide package, so every screen holding a GutterView, CodeEditText,
+   IndeterminateBar or PreviewView crashed on the first frame. The same hole
+   applies to <activity>/<service> names in the manifest and to a custom view
+   that exists but lost its (Context, AttributeSet) constructor.
+
+So: read the class_defs back out of every classes*.dex, walk the
+superclass/interface graph, then resolve every class name the resources and the
+manifest can only name by reflection, and require the custom views to keep the
+constructor inflate needs.
+
+Usage: verify_apk.py <apk> [--res <dir>] [--manifest <file>] [required.className ...]
 """
-import struct, sys, zipfile
+import os, re, struct, sys, zipfile
 
 # namespaces that actually load at runtime; build-only jars (checkstyle, antlr,
 # ecj, r8) are dexed into the APK too and must not be judged as app code
 AUDIT = ("Landroidx/", "Lcom/google/android/", "Landroid/support/", "Lcom/ahmaeddev/", "Lshizuku/")
 PLATFORM = ("Landroid/", "Ljava/", "Ljavax/", "Ldalvik/", "Lorg/w3c/", "Lorg/xml/",
             "Lorg/json/", "Lsun/", "Lorg/apache/harmony/")
+# classes the framework provides on the device, never packed into the APK
+FRAMEWORK = ("android.", "java.", "javax.", "dalvik.", "sun.", "org.w3c.", "org.xml.", "org.json.",
+             "org.apache.harmony.")
+COMPONENT_TAGS = ("application", "activity", "activity-alias", "service", "receiver", "provider")
+VIEW_CTOR = "(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+
 
 def uleb(b, o):
     r = s = 0
@@ -29,11 +56,14 @@ def uleb(b, o):
         if not x & 0x80: return r, o
         s += 7
 
+
 class Dex:
     def __init__(self, b):
         self.b = b
         (ssz, self.soff) = struct.unpack_from('<II', b, 0x38)
         (tsz, self.toff) = struct.unpack_from('<II', b, 0x40)
+        (pisz, self.pioff) = struct.unpack_from('<II', b, 0x48)
+        (misz, self.mioff) = struct.unpack_from('<II', b, 0x58)
         (self.csz, self.coff) = struct.unpack_from('<II', b, 0x60)
         if not (ssz and self.toff and self.csz and self.coff):
             raise ValueError("not a dex")
@@ -47,7 +77,19 @@ class Dex:
         if i == 0xffffffff: return None
         return self.sdata(struct.unpack_from('<I', self.b, self.toff + 4 * i)[0])
 
+    def proto(self, i):
+        o = self.pioff + 12 * i
+        ret = self.tdesc(struct.unpack_from('<I', self.b, o + 4)[0])
+        par = struct.unpack_from('<I', self.b, o + 8)[0]
+        args = []
+        if par:
+            n = struct.unpack_from('<I', self.b, par)[0]
+            for k in range(n):
+                args.append(self.tdesc(struct.unpack_from('<H', self.b, par + 4 + 2 * k)[0]))
+        return "(%s)%s" % ("".join(args), ret)
+
     def defs(self):
+        """{class: (super, [interfaces])} for every class_def in this dex."""
         out = {}
         for i in range(self.csz):
             o = self.coff + 32 * i
@@ -63,20 +105,160 @@ class Dex:
             out[cls] = (sup, ifs)
         return out
 
+    def ctors(self):
+        """{"Lcls;<init>(params)ret"} for every declared method, from class_data."""
+        out = set()
+        for i in range(self.csz):
+            o = self.coff + 32 * i
+            cls = self.tdesc(struct.unpack_from('<I', self.b, o)[0])
+            doff = struct.unpack_from('<I', self.b, o + 24)[0]
+            if not doff: continue
+            p = doff
+            (sf, p) = uleb(self.b, p)
+            (inf, p) = uleb(self.b, p)
+            (dm, p) = uleb(self.b, p)
+            (vm, p) = uleb(self.b, p)
+            for _ in range(sf + inf):
+                (_, p) = uleb(self.b, p); (_, p) = uleb(self.b, p)
+            for count in (dm, vm):
+                midx = 0
+                for _ in range(count):
+                    (d, p) = uleb(self.b, p)
+                    (_, p) = uleb(self.b, p)
+                    (_, p) = uleb(self.b, p)
+                    midx += d
+                    mo = self.mioff + 8 * midx
+                    name = self.sdata(struct.unpack_from('<I', self.b, mo + 4)[0])
+                    pr = struct.unpack_from('<H', self.b, mo + 2)[0]
+                    out.add("%s%s%s" % (cls, name, self.proto(pr)))
+        return out
+
+
+def res_index(dirs):
+    """{type: {name}} for the res/ dirs aapt2 links, so a layout reference can be checked."""
+    values_tags = ("string", "color", "dimen", "style", "bool", "integer", "array", "attr", "id",
+                   "string-array", "integer-array", "color-state-list", "plurals", "fraction",
+                   "item", "drawable", "font")
+    dirmap = {"layout": "layout", "menu": "menu", "drawable": "drawable", "mipmap": "mipmap",
+              "anim": "anim", "animator": "animator", "color": "color", "font": "font",
+              "xml": "xml", "raw": "raw", "interpolator": "interpolator", "transition": "transition"}
+    idx = {}
+    for base in dirs:
+        if not base or not os.path.isdir(base): continue
+        for r, ds, fs in os.walk(base):
+            pref = os.path.basename(r).split('-')[0]
+            if pref == 'values':
+                for f in fs:
+                    if not f.endswith('.xml'): continue
+                    s = open(os.path.join(r, f), encoding='utf-8', errors='replace').read()
+                    for m in re.finditer(r'<([\w-]+)\s+[^>]*?name="([^"]+)"', s):
+                        t, n = m.group(1), m.group(2)
+                        if t in values_tags: idx.setdefault(t, set()).add(n)
+                        elif t == 'item':
+                            tm = re.search(r'type="([\w-]+)"', m.group(0))
+                            if tm: idx.setdefault(tm.group(1), set()).add(n)
+                continue
+            if pref in dirmap:
+                for f in fs: idx.setdefault(pref, set()).add(f.split('.')[0])
+            if pref in ('layout', 'menu'):
+                for f in fs:
+                    if not f.endswith('.xml'): continue
+                    s = open(os.path.join(r, f), encoding='utf-8', errors='replace').read()
+                    for m in re.finditer(r'@\+id/(\w+)', s): idx.setdefault('id', set()).add(m.group(1))
+    return idx
+
+
+def ref_audit(res, lib_dirs):
+    """every @type/name a resource names must exist in the app res or one of the library res dirs."""
+    idx = res_index([res] + list(lib_dirs))
+    bad = []; checked = 0
+    for r, ds, fs in os.walk(res):
+        for f in fs:
+            if not f.endswith('.xml'): continue
+            p = os.path.join(r, f)
+            try: s = open(p, encoding='utf-8', errors='replace').read()
+            except Exception: continue
+            for m in re.finditer(r'@(?![+]?id/|\+|android:|null|empty|\*)([\w-]+)/([\w.]+)', s):
+                t, n = m.group(1), m.group(2).replace('.', '_')
+                checked += 1
+                if n not in idx.get(t, set()):
+                    bad.append((os.path.relpath(p, res), "@%s/%s" % (t, m.group(2))))
+    return checked, bad
+
+
+def find_first(cands, kind):
+    for c in cands:
+        if os.path.exists(c): return c
+    return None
+
+
+def res_classes(res_dir):
+    """class names a layout can only name by reflection."""
+    tags = {}
+    if not res_dir or not os.path.isdir(res_dir): return tags, {}
+    for r, ds, fs in os.walk(res_dir):
+        if os.path.basename(r).split('-')[0] != 'layout': continue
+        for f in sorted(fs):
+            if not f.endswith('.xml'): continue
+            p = os.path.join(r, f)
+            try: s = open(p, encoding='utf-8', errors='replace').read()
+            except Exception: continue
+            rel = os.path.relpath(p, res_dir)
+            for m in re.finditer(r'<([A-Za-z][\w.$]*[\w.$])\s', s):
+                t = m.group(1)
+                if t == 'include' or not '.' in t: continue
+                tags.setdefault(t, []).append("%s:%d" % (rel, s[:m.start()].count('\n') + 1))
+            for m in re.finditer(r'class="([\w.$]+)"', s):
+                tags.setdefault(m.group(1), []).append("%s:class" % rel)
+            for m in re.finditer(r'<fragment[^>]*android:name="([\w.$]+)"', s):
+                tags.setdefault(m.group(1), []).append("%s:fragment" % rel)
+    return tags, {}
+
+
+def manifest_classes(man):
+    out = {}
+    if not man or not os.path.exists(man): return out
+    s = open(man, encoding='utf-8', errors='replace').read()
+    for m in re.finditer(r'<(%s)\s*(.*?)(?:/>|>)' % "|".join(COMPONENT_TAGS), s, re.S):
+        body = m.group(2)
+        nm = re.search(r'android:name="([^"]+)"', body)
+        if not nm: continue
+        n = nm.group(1)
+        if n.startswith('@'): continue
+        out[n] = out.get(n, []) + ["%s#%d" % (m.group(1), s[:m.start()].count('\n') + 1)]
+    return out
+
+
 def main():
-    apk = sys.argv[1]
-    required = sys.argv[2:]
-    per, union = {}, {}
+    argv = sys.argv[1:]
+    apk = None; res = None; man = None; required = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == '--res': res = argv[i + 1]; i += 2
+        elif a == '--manifest': man = argv[i + 1]; i += 2
+        elif a.startswith('--'): i += 1
+        else:
+            if apk is None: apk = a
+            else: required.append(a)
+            i += 1
+    if apk is None:
+        print("usage: verify_apk.py <apk> [--res <dir>] [--manifest <xml>] [classes...]")
+        sys.exit(2)
+
+    per, union, ctors = {}, {}, set()
     with zipfile.ZipFile(apk) as z:
         names = sorted([n for n in z.namelist() if n.startswith('classes') and n.endswith('.dex')],
                        key=lambda s: (len(s), s))
         for n in names:
-            d = Dex(z.read(n)).defs()
-            per[n] = d
-            for k, v in d.items(): union.setdefault(k, (v, n))
+            d = Dex(z.read(n))
+            defs = d.defs(); c = d.ctors()
+            per[n] = defs
+            ctors |= c
+            for k, v in defs.items(): union.setdefault(k, (v, n))
     print("%s: %d dex, %d classes defined" % (apk, len(per), len(union)))
-
     ok = True
+
     for r in required:
         if r in union: print("  OK      %s   (defined in %s)" % (r, union[r][1]))
         else:          print("  MISSING %s" % r); ok = False
@@ -94,7 +276,63 @@ def main():
         if len(bad) > 40: print("  ... %d total" % len(bad))
     else:
         print("  complete: every superclass/interface is present in the dex")
+
+    # -- names only reachable by reflection ----------------------------------
+    if res is None:
+        res = find_first(["nirvaq/app/src/main/res", "app/src/main/res"], 'res')
+        if res is None:
+            for root, ds, fs in os.walk('.'):
+                if os.path.basename(root) == 'res' and os.path.isdir(os.path.join(root, 'layout')):
+                    res = root; break
+    if man is None:
+        man = find_first(["nirvaq/app/src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml"], 'manifest')
+
+    print("\nreflection audit (layouts + manifest)")
+    reported = 0
+    if res:
+        tags, _ = res_classes(res)
+        for t, where in sorted(tags.items()):
+            if t.startswith(FRAMEWORK) or t.startswith('android.'): continue
+            d = "L" + t.replace('.', '/') + ";"
+            if d not in union:
+                ok = False; print("  MISSING %s   (named in %s)" % (t, ", ".join(where[:3]))); reported += 1
+            elif d + "<init>" + VIEW_CTOR not in ctors:
+                ok = False; print("  NO (Context,AttributeSet) CONSTRUCTOR  %s   (named in %s)" % (t, ", ".join(where[:3]))); reported += 1
+        if not reported:
+            print("  %d view class name(s) in %s all resolve in the dex, each with inflate's (Context, AttributeSet) constructor" % (len(tags), res))
+        libdirs = []
+        d = find_first(["deps_res", "nirvaq/deps_res"], 'deps_res')
+        if d:
+            for n in sorted(os.listdir(d)):
+                sub = os.path.join(d, n, 'res')
+                if os.path.isdir(sub): libdirs.append(sub)
+        checked, rbad = ref_audit(res, libdirs)
+        if rbad:
+            ok = False
+            for p, rf in rbad[:40]:
+                print("  MISSING %s   (named in %s)" % (rf, p))
+            print("  %d unresolved of %d references" % (len(rbad), checked))
+        else:
+            print("  %d resource reference(s) in %s resolve against the app res + %d library res dir(s)"
+                  % (checked, res, len(libdirs)))
+    else:
+        print("  no res/ dir found - skipped")
+    if man:
+        mc = manifest_classes(man)
+        mrep = 0
+        for n, where in sorted(mc.items()):
+            if n.startswith(FRAMEWORK): continue
+            full = n if not n.startswith('.') else 'com.ahmaeddev.studio' + n
+            d = "L" + full.replace('.', '/') + ";"
+            if d not in union:
+                ok = False; print("  MISSING manifest component %s   (%s)" % (n, ", ".join(where[:3]))); mrep += 1
+        if not mrep:
+            print("  %d component name(s) in %s all resolve in the dex" % (len(mc), man))
+    else:
+        print("  no manifest found - skipped")
+
     print("\nVERIFY: %s" % ("PASS" if ok else "FAIL"))
     sys.exit(0 if ok else 1)
+
 
 main()

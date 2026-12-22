@@ -76,7 +76,7 @@
             app:fontFamily="@font/inter_semibold" />
     </LinearLayout>
 
-    <com.nirvaq.ide.IndeterminateBar
+    <com.ahmaeddev.studio.ide.IndeterminateBar
         android:id="@+id/rBar"
         android:layout_width="match_parent"
         android:layout_height="3dp"
