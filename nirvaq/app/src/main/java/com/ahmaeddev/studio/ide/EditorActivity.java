@@ -51,7 +51,7 @@ public class EditorActivity extends AppCompatActivity {
         super.attachBaseContext(com.ahmaeddev.studio.core.Locales.wrap(base));
     }
 
-    private static final int M_SAVE = 1, M_FIND = 2, M_GOTO = 3, M_NEW = 4, M_SETTINGS = 5, M_SAVE_ONE = 6, M_AAR = 7, M_JAR = 8, M_ISSUES = 9, M_PROJ_FIND = 10, M_LIBS = 11, M_SIGN = 12, M_LOGS = 13;
+    private static final int M_SAVE = 1, M_FIND = 2, M_GOTO = 3, M_NEW = 4, M_SETTINGS = 5, M_SAVE_ONE = 6, M_AAR = 7, M_JAR = 8, M_ISSUES = 9, M_PROJ_FIND = 10, M_LIBS = 11, M_SIGN = 12, M_LOGS = 13, M_AI = 14;
 
     /** One undoable change: text[start, start+added) was text "removed" before. */
     private static final class Edit {
@@ -285,6 +285,7 @@ public class EditorActivity extends AppCompatActivity {
                 new Sheets.Item(M_LIBS, R.drawable.ic_book, "Libraries"),
                 new Sheets.Item(M_SIGN, R.drawable.ic_set, "Signing and build type"),
                 new Sheets.Item(M_LOGS, R.drawable.ic_history, "Logs"),
+                new Sheets.Item(M_AI, R.drawable.ic_bolt, "AI assistant"),
                 new Sheets.Item(M_NEW, R.drawable.ic_note_add, "New file or folder"),
                 new Sheets.Item(M_AAR, R.drawable.ic_box, "Build library (AAR)"),
                 new Sheets.Item(M_JAR, R.drawable.ic_layers, "Build library (JAR)"),
@@ -305,6 +306,11 @@ public class EditorActivity extends AppCompatActivity {
                 Intent si = new Intent(this, id == M_LIBS ? LibraryManagerActivity.class : SigningActivity.class);
                 si.putExtra("project", project.id);
                 startActivity(si);
+            } else if (id == M_AI) {
+                Intent ai = new Intent(this, com.ahmaeddev.studio.ai.AiChatActivity.class);
+                ai.putExtra(com.ahmaeddev.studio.ai.AiChatActivity.EXTRA_PROJECT, project == null ? "" : project.id);
+                ai.putExtra(com.ahmaeddev.studio.ai.AiChatActivity.EXTRA_FILE, cur == null ? "" : cur.path);
+                startActivity(ai);
             } else if (id == M_LOGS) {
                 startActivity(new Intent(this, LogsActivity.class));
             } else if (id == M_AAR || id == M_JAR) {

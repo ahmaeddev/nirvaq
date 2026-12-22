@@ -61,6 +61,72 @@ public final class Net {
         return true;
     }
 
+    /** A POST with the given header pairs ("Name", "value", ...) and body; the reply as text. */
+    public static String post(String url, String[] headers, String body) throws IOException {
+        HttpURLConnection c = open(url);
+        try {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setRequestProperty("Accept", "application/json");
+            if (headers != null) {
+                for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
+            }
+            byte[] out = body.getBytes("UTF-8");
+            c.setFixedLengthStreamingMode(out.length);
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(out);
+            }
+            int code = c.getResponseCode();
+            InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+            String text = in == null ? "" : new String(FileUtil.readAll(in), "UTF-8");
+            if (code < 200 || code >= 300) throw new IOException("HTTP " + code + ": " + text);
+            return text;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    public interface Line { void onLine(String line); }
+
+    /**
+     * A POST whose reply is read as it arrives, one line at a time: the streaming providers answer
+     * with server-sent events, so a caller sees the answer grow instead of waiting for the end.
+     */
+    public static int postStream(String url, String[] headers, String body, Line sink) throws IOException {
+        HttpURLConnection c = open(url);
+        try {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setRequestProperty("Accept", "text/event-stream");
+            if (headers != null) {
+                for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
+            }
+            byte[] out = body.getBytes("UTF-8");
+            c.setFixedLengthStreamingMode(out.length);
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(out);
+            }
+            int code = c.getResponseCode();
+            if (code < 200 || code >= 300) {
+                InputStream in = c.getErrorStream();
+                String text = in == null ? "" : new String(FileUtil.readAll(in), "UTF-8");
+                throw new IOException("HTTP " + code + ": " + text);
+            }
+            try (InputStream in = c.getInputStream()) {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (sink != null) sink.onLine(line);
+                }
+            }
+            return code;
+        } finally {
+            c.disconnect();
+        }
+    }
+
     public static String getString(String url) throws IOException {
         HttpURLConnection c = open(url);
         int code = c.getResponseCode();

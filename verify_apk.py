@@ -416,6 +416,47 @@ def main():
     else:
         print("  no manifest found - skipped")
 
+    # ---- the assistant: a real client, reachable from the editor ---------------------------
+
+    print("\nAI assistant")
+    AI_CLASSES = [
+        "Lcom/ahmaeddev/studio/ai/AiChatActivity;",
+        "Lcom/ahmaeddev/studio/ai/AiSettingsActivity;",
+        "Lcom/ahmaeddev/studio/ai/AiService;",
+        "Lcom/ahmaeddev/studio/ai/AiTools;",
+        "Lcom/ahmaeddev/studio/ai/AiProviders;",
+        "Lcom/ahmaeddev/studio/ai/AiMessage;",
+        "Lcom/ahmaeddev/studio/ai/AiPrompt;",
+    ]
+    miss = [c for c in AI_CLASSES if c not in union]
+    if miss:
+        ok = False
+        for c in miss: print("  MISSING %s" % c)
+    else:
+        print("  %d assistant class(es) present: the provider client, the tool runner and both screens"
+              % len(AI_CLASSES))
+    adex = b"".join(b for n, b in apk_bytes(apk) if n.endswith('.dex'))
+    for s in ("AI assistant", "chat/completions", "tool_calls", "ai_api_key", "stream"):
+        if carries(adex, s):
+            print("  carries %r" % s)
+        else:
+            ok = False; print("  the assistant never mentions %r" % s)
+    if man and os.path.isfile(man):
+        mtxt = open(man, encoding='utf-8').read()
+        for a in (".ai.AiChatActivity", ".ai.AiSettingsActivity"):
+            if a in mtxt and carries(next((b for n, b in apk_bytes(apk) if n == 'AndroidManifest.xml'), b''), a):
+                print("  %s is registered in the manifest" % a)
+            else:
+                ok = False; print("  %s is not reachable: it is missing from the packaged manifest" % a)
+    if 'Lcom/ahmaeddev/studio/ai/AiChatActivity;' in union and carries(adex, 'AI assistant'):
+        edec = union.get('Lcom/ahmaeddev/studio/ide/EditorActivity;')
+        if edec is None:
+            ok = False; print("  MISSING Lcom/ahmaeddev/studio/ide/EditorActivity;")
+    if not carries(adex, 'data:image/jpeg;base64'):
+        print("  no picture path in the client: text conversations only")
+    else:
+        print("  pictures can be attached to a message as a data URL")
+
     # ---- the interface is English and left to right, whatever the device is ----------------
 
     print("\nlanguage and direction")

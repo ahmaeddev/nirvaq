@@ -83,6 +83,11 @@ public final class Prefs {
     public static final String AI_PDF_PAGES = "ai_pdf_pages";        // pages of a PDF sent as pictures
     public static final String AI_TOKBOX = "ai_token_box";           // show the token counter in the chat header
 
+    public static final String AI_PROVIDER = "ai_provider";
+    public static final String AI_MODEL = "ai_model";
+    public static final String AI_KEY = "ai_api_key";
+    public static final String AI_BASE = "ai_base_url";
+
     public static final String AAPT2_CUSTOM = "aapt2_custom";
     public static final String JAR_CUSTOM = "androidjar_custom";
     public static final String TOOLCHAIN_VER = "toolchain_version";

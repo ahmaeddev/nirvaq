@@ -163,7 +163,7 @@ public final class ProjectRepo {
     }
 
     /** Re-reads the folders that exist on disk (used by Settings → "rescan projects"). */
-    public void restoreDemo() {
+    public void rescan() {
         adoptEngineProjects();
         save();
         changed();

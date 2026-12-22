@@ -109,6 +109,10 @@ public class SettingsActivity extends SettingsBase {
 
         label(list, "PERMISSIONS");
         c = card();
+        action(c, R.drawable.ic_bolt, 2, "AI assistant",
+                com.ahmaeddev.studio.ai.AiProviders.describe(this).replace('\n', ' '), false,
+                () -> startActivity(new android.content.Intent(this,
+                        com.ahmaeddev.studio.ai.AiSettingsActivity.class)));
         action(c, R.drawable.ic_warn, 0, "App permissions", Perm.summary(this), false, () -> Perms.ask(this));
         action(c, R.drawable.ic_folder_open, 1, "Files and storage", Perm.files(this)
                 ? "Granted: the engine can read and write project folders"
@@ -142,7 +146,7 @@ public class SettingsActivity extends SettingsBase {
         });
         action(c, R.drawable.ic_history, 1, "Rescan project folders",
                 "Re-reads every project folder on disk and adopts the ones the engine can build", false, () -> {
-            ProjectRepo.get().restoreDemo();
+            ProjectRepo.get().rescan();
             Ui.snack(this, "Project folders rescanned");
         });
         action(c, R.drawable.ic_set, 3, "Reset settings", "Back to the defaults", true, () ->

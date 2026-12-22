@@ -115,6 +115,16 @@
             android:theme="@style/Theme.Nirvaq"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ai.AiChatActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ai.AiSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
             android:name=".ide.SettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Nirvaq" />
