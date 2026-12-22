@@ -316,7 +316,7 @@ Issues and pull requests are welcome. When reporting a build problem, please inc
 - the text from **Copy all** in the error dialog,
 - the Nirvaq version (Settings → About).
 
-Links: [Telegram](https://t.me/Ahmaed_dev1) · [Website](https://ahmaeddevide.vercel.app)
+Links: [Telegram](https://t.me/Ahmaed_dev1) · [Website](https://ahmaeddev.cv)
 
 ---
 
