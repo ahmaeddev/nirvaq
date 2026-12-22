@@ -88,3 +88,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Termux terminal emulator (libtermux.so)
+
+`app/src/main/cpp/termux/termux.c` and the `libtermux.so` under each
+`app/src/main/jniLibs/<abi>/` are from the Termux terminal emulator,
+Copyright (c) Termux contributors, licensed under the GNU General Public
+License version 3 (GPLv3). The file is verbatim upstream
+(`terminal-emulator/src/main/jni/termux.c`, termux-app v0.119.0-beta.3) and is
+built for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64` by
+`.github/workflows/native-so.yml` with the Android NDK's clang, exactly as the
+upstream `Android.mk` does: one module, `libtermux`, one source file.
+Source: https://github.com/termux/termux-app
+Licence text: https://www.gnu.org/licenses/gpl-3.0.txt
