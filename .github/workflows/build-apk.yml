@@ -4,6 +4,15 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release to publish into (defaults to v$VNAME)
+        required: false
+        type: string
+      asset_prefix:
+        description: Asset name prefix (defaults to nirvaq-$VNAME)
+        required: false
+        type: string
 
 jobs:
   build:
@@ -159,11 +168,24 @@ jobs:
         run: |
           # publishing is best effort: a read-only token must never fail a green build,
           # and only the APKs that passed the check above are ever published.
+          # A manual run may retarget the upload: release_tag picks the release and
+          # asset_prefix picks the asset names, so one build can be published into the
+          # slots an older tag already owns (same names, new content, --clobber).
           ver=$(sed -n 's/^VNAME=//p' build_apk.sh | head -1)
-          echo "publishing v$ver"
-          gh release view "v$ver" > /dev/null 2>&1 || \
-            gh release create "v$ver" --title "Nirvaq v$ver" --notes-file RELEASE_NOTES.md
-          gh release upload "v$ver" apkout/*.apk apkout/SHA256SUMS.txt --clobber
+          tag="${{ inputs.release_tag }}"
+          prefix="${{ inputs.asset_prefix }}"
+          [ -n "$tag" ] || tag="v$ver"
+          [ -n "$prefix" ] || prefix="nirvaq-$ver"
+          rm -rf apkout/publish && mkdir -p apkout/publish
+          for apk in apkout/*.apk; do
+            name=$(basename "$apk")
+            cp "$apk" "apkout/publish/${name/nirvaq-$ver/$prefix}"
+          done
+          ( cd apkout/publish && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          echo "publishing $tag as $prefix-*.apk"
+          gh release view "$tag" > /dev/null 2>&1 || \
+            gh release create "$tag" --title "Nirvaq $tag" --notes-file RELEASE_NOTES.md
+          gh release upload "$tag" apkout/publish/*.apk apkout/publish/SHA256SUMS.txt --clobber
 
       - uses: actions/upload-artifact@v4
         if: always()
