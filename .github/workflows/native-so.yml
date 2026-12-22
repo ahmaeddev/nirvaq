@@ -1,0 +1,86 @@
+name: Native libraries
+
+# A phone can only run an NDK host toolchain built for its own CPU, and Google publishes them for
+# x86_64 hosts only (arm64 Linux from r31), no 32-bit host since r23. A community Android host for
+# 32-bit ARM exists, but its archive is packed with a 256 MiB dictionary that the bundled unxz
+# refuses (measured: everything past 128 MiB comes back as "unxz: corrupted data") and that a
+# 32-bit heap cannot hold. So the cross compile happens here, on a 64-bit runner: one host
+# toolchain, the four target ABIs, and the .so files go back to nirvaq/app/src/main/jniLibs/<abi>/.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'nirvaq/app/src/main/cpp/**'
+      - '.github/workflows/native-so.yml'
+
+jobs:
+  so:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the official NDK r30 for an x86_64 host
+        run: |
+          set -e
+          url=https://dl.google.com/android/repository/android-ndk-r30-linux.zip
+          curl -fsSL --retry 4 --retry-delay 10 --retry-all-errors -o ndk.zip "$url"
+          echo "ndk.zip: $(stat -c%s ndk.zip) bytes from $url"
+          unzip -q ndk.zip
+          echo "NDK=$PWD/android-ndk-r30" >> "$GITHUB_ENV"
+          ls "$PWD/android-ndk-r30/toolchains/llvm/prebuilt/linux-x86_64/bin" | grep -c clang
+
+      - name: Cross compile libahmaedcore.so for every ABI
+        run: |
+          set -e
+          HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          SRC=nirvaq/app/src/main/cpp/ahmaedcore.cpp
+          API=21
+          echo "host toolchain: $(basename "$HOST"), $(uname -m) runner"
+          "$HOST/bin/clang" --version | head -1
+          build() {
+            abi="$1" cc="$2"
+            mkdir -p "so/$abi"
+            "$HOST/bin/$cc" -O2 -fPIC -shared -Wl,-z,noexecstack -Wl,-z,max-page-size=16384 \
+              -o "so/$abi/libahmaedcore.so" "$SRC"
+            printf '%-14s %8s bytes  %s\n' "$abi" "$(stat -c%s "so/$abi/libahmaedcore.so")" "$(file -b "so/$abi/libahmaedcore.so")"
+          }
+          build arm64-v8a   aarch64-linux-android$API-clang++
+          build armeabi-v7a armv7a-linux-androideabi$API-clang++
+          build x86         i686-linux-android$API-clang++
+          build x86_64      x86_64-linux-android$API-clang++
+
+      - name: Verify every ABI really carries the native core
+        run: |
+          set -e
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            f="so/$abi/libahmaedcore.so"
+            echo "== $abi"
+            readelf -h "$f" | grep -E 'Class:|Machine:'
+            case "$abi" in
+              arm64-v8a)   machine='AArch64';                       want='ELF64' ;;
+              armeabi-v7a) machine='ARM';                           want='ELF32' ;;
+              x86)         machine='Intel 80386';                   want='ELF32' ;;
+              x86_64)      machine='Advanced Micro Devices X86-64'; want='ELF64' ;;
+            esac
+            readelf -h "$f" | grep -q "Machine: *$machine" || { echo "FAIL: $abi is not $machine"; exit 1; }
+            readelf -h "$f" | grep -q "Class: *$want" || { echo "FAIL: $abi is not $want"; exit 1; }
+            for sym in sha256 indexOf abiCount; do
+              nm -D --defined-only "$f" | grep -q "Java_com_ahmaeddev_studio_core_NativeCore_$sym" \
+                || { echo "FAIL: $abi is missing NativeCore.$sym"; exit 1; }
+            done
+            echo "  $abi: $machine $want, sha256/indexOf/abiCount exported"
+          done
+
+      - name: Checksums
+        run: |
+          set -e
+          sha256sum so/*/libahmaedcore.so > so/SHA256SUMS.txt
+          cat so/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nirvaq-native-so
+          path: |
+            so/**/libahmaedcore.so
+            so/SHA256SUMS.txt

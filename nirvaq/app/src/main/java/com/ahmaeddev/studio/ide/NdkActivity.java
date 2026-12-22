@@ -97,8 +97,10 @@ public class NdkActivity extends SettingsBase {
         if (e == null) {
             sb.append("published builds: ").append(NdkToolchain.ALL.length).append('\n');
             for (NdkToolchain.Entry x : NdkToolchain.ALL) sb.append("  ").append(x.id).append(" (").append(x.hostAbi).append(" host)\n");
-            sb.append("\nNone of them matches this CPU, so C and C++ sources are compiled with the tools the"
-                    + " app already ships. Kotlin and Java builds are not affected.");
+            sb.append("\nNone of them runs on this CPU, so no toolchain can be installed on the device."
+                    + " Gradle-free Kotlin, Java and resource builds are not affected; C and C++ sources need the"
+                    + " .so files built elsewhere (a computer, or the Native libraries job on GitHub) and placed in"
+                    + " app/src/main/jniLibs/<abi>/.");
             return sb.toString();
         }
         sb.append("id: ").append(e.id).append('\n');
@@ -118,9 +120,12 @@ public class NdkActivity extends SettingsBase {
         final NdkToolchain.Entry e = NdkToolchain.forDevice();
         if (e == null) {
             Sheets.info(this, "C/C++ cannot be installed here",
-                    "The toolchain published for this project is built for an arm64 host, and this device is "
-                            + android.os.Build.SUPPORTED_ABIS[0] + ". C and C++ sources are compiled instead with the"
-                            + " clang that ships inside the app, for the same target ABIs.");
+                    "This device is " + android.os.Build.SUPPORTED_ABIS[0] + ". Google publishes the NDK for"
+                            + " x86_64 hosts, and since r31 for arm64, so there is no 32-bit host toolchain to run"
+                            + " here; the community archive built for a 32-bit ARM host is packed with a 256 MiB"
+                            + " dictionary, which neither decoder in this app can unpack on a 32-bit heap."
+                            + "\n\nBuild the .so on a computer or with the repository's GitHub Actions job"
+                            + " (Native libraries), then put it in app/src/main/jniLibs/<abi>/ and build here.");
             return;
         }
         Ui.snack(this, "Installing the toolchain\u2026 " + FileUtil.human(e.size));

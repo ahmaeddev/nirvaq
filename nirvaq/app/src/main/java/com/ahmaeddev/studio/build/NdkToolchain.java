@@ -3,6 +3,7 @@ package com.ahmaeddev.studio.build;
 import android.content.Context;
 import android.os.Build;
 
+import com.ahmaeddev.studio.core.Binaries;
 import com.ahmaeddev.studio.core.FileUtil;
 import com.ahmaeddev.studio.core.Net;
 import com.ahmaeddev.studio.jvm.TarExtract;
@@ -15,15 +16,24 @@ import java.util.List;
 /**
  * C / C++ on the device.
  *
- * <p>Google's NDK only ships host toolchains for x86_64 and (since r31) arm64, so the phone needs a
- * community build of the same toolchain compiled for Android itself. The one used here is
- * android-ndk-custom (NDK r30, aarch64 host). It is a normal clang cross compiler: one host
- * toolchain produces libraries for <b>every</b> Android ABI, which is why this file maps a target
- * ABI to a clang triple instead of downloading a toolchain per ABI.</p>
+ * <p>An NDK host toolchain runs clang, so it must match the CPU of the machine that runs it, while
+ * the libraries it produces are built for the <b>target</b> ABIs. Google publishes NDK r30 for
+ * x86_64 hosts only (Windows, macOS, Linux) and added an arm64 Linux host in r31; no revision ships
+ * a 32-bit host, r23 having removed the last ones. A phone therefore needs a community build of the
+ * same toolchain compiled for Android itself: android-ndk-custom publishes Android hosts for
+ * x86_64, aarch64 and armv7a. The aarch64 entry below is a normal clang cross compiler, so one host
+ * toolchain produces the libraries for <b>every</b> Android ABI, which is why this file maps a
+ * target ABI to a clang triple instead of downloading a toolchain per ABI.</p>
  *
- * <p>On a 32-bit only Android there is no NDK that runs: every known on-device build is aarch64.
- * {@link #forDevice()} returns null there and the caller reports it instead of failing deep in a
- * build.</p>
+ * <p>The armv7a Android host entry is deliberately absent. Its archive
+ * (android-ndk-r30-armv7a-linux-androideabi.tar.xz, 174,078,060 bytes) is packed with a 256 MiB
+ * dictionary, and neither decoder here can produce that on a 32-bit device: the bundled busybox
+ * refuses dictionaries past 128 MiB ("unxz: corrupted data", measured on the x86_64 twin of the same
+ * build), and the built-in xz decoder would need the whole dictionary in one array (measured:
+ * 262,248 KiB requested) while a 32-bit ART heap is roughly 256 MB in total. {@link #forDevice()}
+ * returns null there, and the callers say so plainly instead of failing deep in a build: the .so
+ * files are built on a computer, or by the "Native libraries" job on a GitHub runner, and dropped
+ * into app/src/main/jniLibs/&lt;abi&gt;/.</p>
  */
 public final class NdkToolchain {
     private NdkToolchain() {}
@@ -131,7 +141,7 @@ public final class NdkToolchain {
                 throw new IOException("Downloaded " + archive.length() + " bytes, expected " + e.size
                         + ". The file was changed or the download broke.");
             }
-            TarExtract.extract(archive, dir, null);
+            TarExtract.extract(archive, dir, null, Binaries.busybox(c));
             File clang = clangBin(dir);
             if (clang == null) throw new IOException("The archive has no clang binary in " + PREBUILT + ".");
             makeExecutable(dir);
