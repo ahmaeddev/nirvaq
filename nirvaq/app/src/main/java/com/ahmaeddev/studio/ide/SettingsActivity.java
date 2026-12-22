@@ -72,6 +72,25 @@ public class SettingsActivity extends SettingsBase {
         sw(c, R.drawable.ic_line, 0, "Status bar", "Cursor position, language and save state", Prefs::showStatus, v -> Prefs.b("ed_status", v));
         sw(c, R.drawable.ic_bolt, 1, "Haptic feedback", "Short vibration on key presses", Prefs::haptics, v -> Prefs.b("haptics", v));
 
+        label(list, "FONTS AND ICONS");
+        c = card();
+        action(c, R.drawable.ic_theme, 0, "Fonts",
+                com.ahmaeddev.studio.core.Fonts.UI_LABELS[com.ahmaeddev.studio.core.Fonts.uiIndex(this)] + " · code "
+                        + com.ahmaeddev.studio.core.Fonts.CODE_LABELS[com.ahmaeddev.studio.core.Fonts.codeIndex(this)], false,
+                () -> startActivity(new android.content.Intent(this, FontsActivity.class)));
+        action(c, R.drawable.ic_kotlin, 1, "Language icons",
+                com.ahmaeddev.studio.core.LanguageIcons.all(this).size() + " languages · export the pack or download the logos",
+                false, () -> startActivity(new android.content.Intent(this, LanguageIconsActivity.class)));
+
+        label(list, "TOOLCHAINS");
+        c = card();
+        action(c, R.drawable.ic_coffee, 0, "Kotlin runtime",
+                com.ahmaeddev.studio.JvmManager.status(this).installed ? "installed" : "not installed", false,
+                () -> startActivity(new android.content.Intent(this, JvmRuntimeActivity.class)));
+        action(c, R.drawable.ic_code, 1, "C/C++ toolchain",
+                com.ahmaeddev.studio.build.NdkToolchain.installed(this) ? "installed" : "not installed", false,
+                () -> startActivity(new android.content.Intent(this, NdkActivity.class)));
+
         label(list, "NEW PROJECT DEFAULTS");
         c = card();
         text(c, R.drawable.ic_tag, 0, "Package prefix", "com.example", Prefs::pkgPrefix, v -> Prefs.s("def_prefix", v),
@@ -94,8 +113,13 @@ public class SettingsActivity extends SettingsBase {
 
         label(list, "BUILD");
         c = card();
-        choice(c, R.drawable.ic_build, 0, "Build variant", new String[]{"Debug", "Release"}, () -> Prefs.release() ? 1 : 0,
+        choice(c, R.drawable.ic_build, 0, "Default build type", new String[]{"Debug", "Release"}, () -> Prefs.release() ? 1 : 0,
                 i -> Prefs.s("variant", i == 1 ? "release" : "debug"));
+        action(c, R.drawable.ic_build, 3, "Build type of a project",
+                "Each project keeps its own, on the signing screen", false, () ->
+                Sheets.info(this, "Build type per project", "The build type is stored with the project (debug or"
+                        + " release, plus its flavour when the project declares one), and the build screen assembles"
+                        + " exactly that. The choice here only decides what a brand new project starts with."));
         sw(c, R.drawable.ic_layers, 1, "Parallel execution", null, Prefs::parallel, v -> Prefs.b("parallel", v));
         sw(c, R.drawable.ic_cloud, 2, "Offline mode", "Do not download dependencies", Prefs::offline, v -> Prefs.b("offline", v));
         text(c, R.drawable.ic_term, 3, "Gradle JVM arguments", "-Xmx2g", Prefs::jvmArgs, v -> Prefs.s("jvm", v), null);
@@ -162,14 +186,28 @@ public class SettingsActivity extends SettingsBase {
                             Ui.snack(this, "All projects removed");
                         }));
 
+        label(list, "INTRO");
+        c = card();
+        action(c, R.drawable.ic_book, 2, "Show the intro again",
+                "The experimental-version notice and the permission explanation", false, () -> {
+            Prefs.b("onboard_seen", false);
+            Ui.snack(this, "The intro will appear the next time the app starts");
+        });
+        action(c, R.drawable.ic_warn, 3, "App permissions", Perm.summary(this), false, () -> Perms.ask(this));
+
         label(list, "ABOUT");
         c = card();
         action(c, R.drawable.ic_box, 0, "NIRVAQ IDE", "Version " + version() + " (beta)", false, () ->
                 Sheets.info(this, "NIRVAQ IDE", "Version " + version() + " (experimental, not a stable release)\nPackage " + getPackageName()
                         + "\nAndroid " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")"));
-        action(c, R.drawable.ic_book, 1, "Fonts and licences", "Inter, JetBrains Mono", false, () ->
-                Sheets.info(this, "Fonts and licences", "Interface: Inter, by Rasmus Andersson.\nCode and terminal: JetBrains Mono, by JetBrains.\n\n"
-                        + "Both are licensed under the SIL Open Font License 1.1.\nIcons are drawn as vectors for this app."));
+        action(c, R.drawable.ic_book, 1, "Fonts and licences", "Bundled families and the download catalogue", false, () ->
+                Sheets.info(this, "Fonts and licences", "The app carries Inter (interface), Cairo and Amiri (Arabic)"
+                        + " and JetBrains Mono, Fira Code and Roboto Mono (code). Noto Sans Arabic, Source Code Pro"
+                        + " and IBM Plex Mono are downloaded on request from the Fonts screen.\n\nEvery family is"
+                        + " licensed under the SIL Open Font License 1.1. The catalogue with the source url, size and"
+                        + " sha256 of each file ships in assets/fonts/catalog.json, with the licence text next to it.\n\n"
+                        + "Language icons are drawn as vectors or shipped as PNGs, catalogued in"
+                        + " assets/language-icons/catalog.json."));
     }
 
     private static int indexOf(String[] a, String v) {

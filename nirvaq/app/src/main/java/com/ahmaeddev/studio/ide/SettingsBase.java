@@ -62,6 +62,16 @@ public abstract class SettingsBase extends SubActivity {
         return v;
     }
 
+    /** A plain row whose icon carries the colour of the thing it stands for (a language, a file kind). */
+    protected View rowTinted(LinearLayout card, @DrawableRes int icon, int color, String title, String sub) {
+        View v = base(card, icon, 0, title, sub);
+        ImageView ic = v.findViewById(R.id.setIcon);
+        ic.setImageResource(icon);
+        ic.setColorFilter(color);
+        ic.setBackground(Ui.round(Ui.alpha(color, 0.16f), 10, this));
+        return v;
+    }
+
     protected void sw(LinearLayout card, int icon, int c, String title, String sub, BooleanSupplier get,
                       Consumer<Boolean> set) {
         View v = base(card, icon, c, title, sub);

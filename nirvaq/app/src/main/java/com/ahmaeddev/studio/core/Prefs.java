@@ -92,6 +92,10 @@ public final class Prefs {
     public static final String JAR_CUSTOM = "androidjar_custom";
     public static final String TOOLCHAIN_VER = "toolchain_version";
 
+    // typeface picks: indexes into Fonts.UI_IDS / Fonts.CODE_IDS
+    public static final String FONT_UI = "font_ui_idx";
+    public static final String FONT_CODE = "font_code_idx";
+
     private static SharedPreferences sp(Context c) {
         // getApplicationContext() is still null inside Application.attachBaseContext(), so fall back to c
         Context app = c.getApplicationContext();

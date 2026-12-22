@@ -29,6 +29,9 @@ public class Project {
     public String location = "";
     /** The URL a project was cloned from, empty when it was not cloned. */
     public String remote = "";
+    /** The build type this project is set to assemble, and the flavour when it has one. */
+    public String activeBuildType = "";
+    public String activeFlavor = "";
     public boolean kts = true;
     public boolean viewBinding = true;
     public boolean git = true;
@@ -42,7 +45,8 @@ public class Project {
                 .put("minSdk", minSdk).put("targetSdk", targetSdk).put("compileSdk", compileSdk)
                 .put("versionName", versionName).put("versionCode", versionCode)
                 .put("location", location).put("remote", remote)
-                .put("kts", kts).put("vb", viewBinding).put("git", git);
+                .put("kts", kts).put("vb", viewBinding).put("git", git)
+                .put("buildType", activeBuildType).put("flavor", activeFlavor);
         return o;
     }
 
@@ -67,6 +71,8 @@ public class Project {
         p.versionCode = o.optInt("versionCode", 1);
         p.location = o.optString("location", "");
         p.remote = o.optString("remote", "");
+        p.activeBuildType = o.optString("buildType", "");
+        p.activeFlavor = o.optString("flavor", "");
         p.kts = o.optBoolean("kts", true);
         p.viewBinding = o.optBoolean("vb", true);
         p.git = o.optBoolean("git", true);

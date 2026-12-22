@@ -36,15 +36,61 @@ public class SigningActivity extends SettingsBase {
         build();
     }
 
+    /** The build type stored with this project, defaulting to the app-wide preference. */
+    private static String buildType(Project p) {
+        if (p.activeBuildType == null || p.activeBuildType.isEmpty())
+            return Prefs.release() ? "release" : "debug";
+        return p.activeBuildType;
+    }
+
+    private com.ahmaeddev.studio.build.Keystores.Entry autoKey;
+
+    private void generateKey() {
+        try {
+            com.ahmaeddev.studio.build.Keystores.Entry e = com.ahmaeddev.studio.build.Keystores.generateAuto(this, p.name);
+            com.ahmaeddev.studio.build.Keystores.setActive(this, e.id);
+            LogStore.i("Signing", "Release key generated for " + p.name + ": " + e.alias);
+            Ui.snack(this, "Key generated and selected");
+            build();
+        } catch (Throwable t) {
+            Sheets.info(this, "The key could not be created", String.valueOf(t.getMessage()));
+        }
+    }
+
+    private void exportKey() {
+        try {
+            com.ahmaeddev.studio.build.Keystores.Entry e = com.ahmaeddev.studio.build.Keystores.active(this);
+            com.ahmaeddev.studio.build.Keystores.export(this, e);
+            File dir = com.ahmaeddev.studio.build.Keystores.backup(this, e).getParentFile();
+            Sheets.info(this, "Key exported", "The keystore and its certificate are in:\n" + dir
+                    + "\n\nKeep a copy somewhere safe. Without the key and its passwords you cannot ship an"
+                    + " update to an app you already published.");
+        } catch (Throwable t) {
+            Sheets.info(this, "The key could not be exported", String.valueOf(t.getMessage()));
+        }
+    }
+
     private void build() {
         list.removeAllViews();
+        autoKey = com.ahmaeddev.studio.build.Keystores.findAuto(this, p.name);
         label(list, "BUILD");
         LinearLayout c = card();
-        choice(c, R.drawable.ic_build, 0, "Build type", new String[]{"Debug", "Release"}, () -> Prefs.release() ? 1 : 0,
+        // stored with the project, so two projects can assemble different build types
+        choice(c, R.drawable.ic_build, 0, "Build type for this project", new String[]{"Debug", "Release"},
+                () -> "release".equals(buildType(p)) ? 1 : 0,
                 i -> {
-                    Prefs.s("variant", i == 1 ? "release" : "debug");
+                    p.activeBuildType = i == 1 ? "release" : "debug";
+                    if (i == 0) p.activeFlavor = "";
+                    ProjectRepo.get().update(p);
+                    LogStore.i("Signing", "Build type for " + p.name + " set to " + p.activeBuildType);
                     build();
                 });
+        action(c, R.drawable.ic_build, 3, "This project assembles",
+                buildType(p) + (p.activeFlavor == null || p.activeFlavor.isEmpty() ? "" : " · " + p.activeFlavor), false, () ->
+                Sheets.info(this, "Build type", "Stored with this project. The build screen assembles exactly this"
+                        + " variant, and its signing follows it: a release variant is signed with the key chosen"
+                        + " below, a debug variant with the built-in debug key.\nSettings only decides what a brand"
+                        + " new project starts with."));
         choice(c, R.drawable.ic_box, 1, "Package format", new String[]{"APK", "AAB (Play bundle)"},
                 () -> "aab".equals(Prefs.packageFormat()) ? 1 : 0, i -> Prefs.s("format", i == 1 ? "aab" : "apk"));
 
@@ -77,6 +123,11 @@ public class SigningActivity extends SettingsBase {
         label(list, "CHECK");
         c = card();
         action(c, R.drawable.ic_ok, 2, "Verify keystore", "Opens the keystore and reads the certificate", false, this::verify);
+        action(c, R.drawable.ic_set, 1, "Generate a release key for this project",
+                autoKey == null ? "Creates a key under this app's storage and selects it" : "Already created: " + autoKey.alias,
+                false, this::generateKey);
+        action(c, R.drawable.ic_save, 0, "Export the active key to Downloads",
+                "Writes the keystore and a PEM certificate you can keep", false, this::exportKey);
         if (!name.isEmpty()) action(c, R.drawable.ic_trash, 3, "Remove keystore", "Deletes the copy stored in this app", true, () ->
                 Sheets.confirm(this, "Remove keystore?", "The app\u2019s copy of the keystore and its passwords are deleted. Your original file is not touched.", "Remove", true, () -> {
                     Signing.clear(this, p);

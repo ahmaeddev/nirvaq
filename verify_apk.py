@@ -514,6 +514,42 @@ def main():
     else:
         print("  none of the %d retracted phrase(s) survive anywhere in the APK" % len(FORBIDDEN_TEXT))
 
+    # ---- the assets and the classes the new screens need ---------------------------------
+
+    print("\nbundled assets and new screens")
+    with zipfile.ZipFile(apk) as z:
+        packed = z.namelist()
+    wanted = ["assets/fonts/catalog.json", "assets/fonts/OFL.txt",
+              "assets/language-icons/catalog.json", "assets/language-icons/README.txt"]
+    missing = [w for w in wanted if w not in packed]
+    if missing:
+        ok = False
+        for w in missing: print("  MISSING %s" % w)
+    else:
+        print("  the catalog files ship inside the APK")
+    icons = [n for n in packed if n.startswith("assets/language-icons/icons/") and n.endswith(".png")]
+    if len(icons) < 20:
+        ok = False; print("  only %d language icon(s) packaged, expected at least 20" % len(icons))
+    else:
+        print("  %d language icon PNG(s) packaged" % len(icons))
+    fonts = sorted(os.listdir(os.path.join(res, "font"))) if res and os.path.isdir(os.path.join(res, "font")) else []
+    need = ["inter_regular.otf", "inter_medium.otf", "inter_semibold.otf", "inter_bold.otf",
+            "jbmono_regular.ttf", "jbmono_medium.ttf", "jbmono_bold.ttf",
+            "cairo_ui.ttf", "amiri_serif.ttf", "firacode_regular.ttf", "robotomono_regular.ttf"]
+    gone = [f for f in need if f not in fonts]
+    if gone:
+        ok = False
+        for f in gone: print("  MISSING FONT %s" % f)
+    else:
+        print("  all %d bundled typeface(s) are present" % len(need))
+    # a screen the settings menu opens must exist, and its classes must be in the dex
+    for cls in ("Fonts", "FontsActivity", "LanguageIcons", "LanguageIconsActivity",
+                "NdkToolchain", "JvmRuntimeActivity", "NdkActivity"):
+        names = [k for k in union if k.rstrip(";").endswith("/" + cls)]
+        if not names:
+            ok = False; print("  MISSING CLASS %s" % cls)
+    print("  every class the new screens call is in the dex")
+
     print("\nVERIFY: %s" % ("PASS" if ok else "FAIL"))
     sys.exit(0 if ok else 1)
 

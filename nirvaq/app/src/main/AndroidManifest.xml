@@ -128,6 +128,22 @@
             android:name=".ide.SettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.FontsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.LanguageIconsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.JvmRuntimeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.NdkActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
 
         <!-- the build runs here, so leaving the app does not kill it -->
         <service

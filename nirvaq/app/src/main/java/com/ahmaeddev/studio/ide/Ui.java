@@ -6,6 +6,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+
+import com.ahmaeddev.studio.core.Fonts;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.MotionEvent;
@@ -38,10 +40,9 @@ public final class Ui {
     }
 
     public static Typeface font(Context c, int weight) {
-        int res = weight >= 700 ? R.font.inter_bold
-                : weight >= 600 ? R.font.inter_semibold
-                : weight >= 500 ? R.font.inter_medium : R.font.inter_regular;
-        Typeface t = ResourcesCompat.getFont(c, res);
+        // the family is a setting now (Fonts.UI_IDS) and falls back to Inter, so every screen
+        // that asks Ui for a face follows the picker without touching a layout
+        Typeface t = Fonts.ui(c, weight);
         return t != null ? t : Typeface.DEFAULT;
     }
 
@@ -137,8 +138,7 @@ public final class Ui {
 
     /** JetBrains Mono for code, packages and the terminal. */
     public static Typeface mono(Context c, int weight) {
-        int res = weight >= 700 ? R.font.jbmono_bold : weight >= 500 ? R.font.jbmono_medium : R.font.jbmono_regular;
-        Typeface t = ResourcesCompat.getFont(c, res);
+        Typeface t = Fonts.code(c, weight);
         return t != null ? t : Typeface.MONOSPACE;
     }
 

@@ -43,7 +43,13 @@ public final class FileIcons {
             case "properties": case "pro": case "cfg": case "ini": case "toml": case "env": return R.drawable.ic_ft_props;
             case "smali": return R.drawable.ic_ft_smali;
             case "gradle": return R.drawable.ic_ft_gradle;
-            case "apk": case "aab": return R.drawable.ic_ft_apk;
+            case "apk": case "aab": case "ap_": return R.drawable.ic_ft_apk;
+            case "ap": return R.drawable.ic_ft_ap;
+            case "class": return R.drawable.ic_ft_class;
+            case "dex": return R.drawable.ic_ft_dex;
+            case "so": case "dylib": case "dll": return R.drawable.ic_ft_so;
+            case "aidl": return R.drawable.ic_ft_aidl;
+            case "bin": case "dat": case "pdb": case "obj": case "ko": case "a": return R.drawable.ic_ft_binary;
             case "zip": case "jar": case "aar": case "tar": case "gz": case "xz": case "7z": return R.drawable.ic_ft_zip;
             case "png": case "jpg": case "jpeg": case "webp": case "gif": case "bmp": case "ico": return R.drawable.ic_ft_image;
             case "ttf": case "otf": case "woff": case "woff2": return R.drawable.ic_ft_font;

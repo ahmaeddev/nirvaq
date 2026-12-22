@@ -73,6 +73,8 @@ public class EditorActivity extends AppCompatActivity {
         String text;
         int selStart, selEnd;
         boolean dirty;
+        /** A file with no text to edit: it is shown as a hex preview and never written back. */
+        boolean binary;
         final ArrayDeque<Edit> undo = new ArrayDeque<>();
         final ArrayDeque<Edit> redo = new ArrayDeque<>();
 
@@ -100,6 +102,8 @@ public class EditorActivity extends AppCompatActivity {
     private GutterView gutter;
     private android.widget.ScrollView scroll;
     private LinearLayout tabs, tree, findBar, replaceRow;
+    private TextView binBar;
+    private android.text.method.KeyListener codeKeys;
     private EditText2 findInput, replaceInput;
     private TextView findCount, findCase;
     private View filePanel, scrim;
@@ -166,6 +170,8 @@ public class EditorActivity extends AppCompatActivity {
         findCount = findViewById(R.id.findCount);
         findCase = findViewById(R.id.findCase);
         filePanel = findViewById(R.id.filePanel);
+        binBar = findViewById(R.id.binBar);
+        codeKeys = code.getKeyListener();
         scrim = findViewById(R.id.scrim);
         stPos = findViewById(R.id.stPos);
         stLang = findViewById(R.id.stLang);
@@ -175,6 +181,7 @@ public class EditorActivity extends AppCompatActivity {
         stIssues.setOnClickListener(v -> showIssues());
         stDot = findViewById(R.id.stDot);
 
+        insetPanel();
         ((TextView) findViewById(R.id.edTitle)).setText(project.name);
         ((TextView) findViewById(R.id.edTitle)).setTypeface(Ui.font(this, 600));
         ((TextView) findViewById(R.id.edSub)).setText(project.pkg);
@@ -241,14 +248,14 @@ public class EditorActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (applying || cur == null) return;
+                if (applying || cur == null || cur.binary) return;
                 String added = s.subSequence(start, start + count).toString();
                 recordEdit(pendStart, pendRemoved, added);
             }
 
             @Override
             public void afterTextChanged(Editable e) {
-                if (applying || cur == null) return;
+                if (applying || cur == null || cur.binary) return;
                 if (cursorFix >= 0) {
                     int p = Math.min(cursorFix, e.length());
                     cursorFix = -1;
@@ -268,6 +275,29 @@ public class EditorActivity extends AppCompatActivity {
                 updateStatus();
             }
         });
+    }
+
+    /**
+     * The file drawer used to run off the top of the screen and sit flush against a square
+     * corner. It now keeps 12dp of its own, adds the system bars' insets to that, and is drawn
+     * as a rounded card inside the scrim.
+     */
+    private void insetPanel() {
+        final int pad = Ui.dp(this, 12);
+        filePanel.setBackground(Ui.round(Ui.themeColor(this, R.color.surface), 18, this));
+        filePanel.setClipToOutline(true);
+        filePanel.setPadding(pad, pad, pad, pad);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(filePanel,
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public androidx.core.view.WindowInsetsCompat onApplyWindowInsets(android.view.View v,
+                            androidx.core.view.WindowInsetsCompat w) {
+                        androidx.core.graphics.Insets s =
+                                w.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                        v.setPadding(pad, pad + s.top, pad, pad + s.bottom);
+                        return w;
+                    }
+                });
     }
 
     private void setupToolbar() {
@@ -468,7 +498,11 @@ public class EditorActivity extends AppCompatActivity {
         if (cur != null) stashCurrent();
         Doc d = docs.get(path);
         if (d == null) {
-            d = new Doc(path, ProjectFiles.read(this, project, path));
+            final boolean bin = ProjectFiles.isBinary(this, project, path);
+            String body = bin ? ProjectFiles.hexPreview(this, project, path, 65536)
+                    : ProjectFiles.read(this, project, path);
+            d = new Doc(path, body);
+            d.binary = bin;
             docs.put(path, d);
         }
         cur = d;
@@ -480,9 +514,27 @@ public class EditorActivity extends AppCompatActivity {
         highlightNow();
         renderTabs();
         renderTree();
+        applyBinaryState();
         updateStatus();
         if (findBar.getVisibility() == View.VISIBLE) refreshMatches(false);
         scroll.scrollTo(0, 0);
+    }
+
+    /** A binary file gets a banner, a read-only editor and no diagnostics. */
+    private void applyBinaryState() {
+        boolean bin = cur != null && cur.binary;
+        if (binBar != null) {
+            binBar.setVisibility(bin ? View.VISIBLE : View.GONE);
+            if (bin) {
+                long size = ProjectFiles.sizeOf(this, project, cur.path);
+                binBar.setText("Binary file · " + ProjectFiles.baseName(cur.path) + " · "
+                        + com.ahmaeddev.studio.core.FileUtil.human(size)
+                        + "\nNo text to edit. Showing a hex preview; the file is never written back.");
+            }
+        }
+        if (code != null) code.setKeyListener(bin ? null : codeKeys);
+        findBar.setVisibility(View.GONE);
+        replaceRow.setVisibility(View.GONE);
     }
 
     private void stashCurrent() {
@@ -561,6 +613,7 @@ public class EditorActivity extends AppCompatActivity {
     // ---- saving --------------------------------------------------------------------------
 
     private void saveDoc(Doc d) {
+        if (d.binary) return; // a hex preview must never overwrite the file it previews
         String t = d == cur ? code.getText().toString() : d.text;
         if (Prefs.trimWhitespace()) {
             String trimmed = t.replaceAll("[ \\t]+(?=\\n|$)", "");
@@ -977,6 +1030,11 @@ public class EditorActivity extends AppCompatActivity {
 
     private void runDiagnostics() {
         h.removeCallbacks(diagRun);
+        if (cur != null && cur.binary) {
+            issues = new ArrayList<>();
+            updateIssueViews();
+            return;
+        }
         if (cur == null) {
             issues = new ArrayList<>();
             updateIssueViews();
@@ -1007,6 +1065,9 @@ public class EditorActivity extends AppCompatActivity {
         gutter.setMarks(err, warn);
         if (cur == null) {
             stIssues.setText("");
+        } else if (cur.binary) {
+            stIssues.setText("Binary \u00B7 hex preview");
+            stIssues.setTextColor(Ui.themeColor(this, R.color.text2));
         } else if (issues.isEmpty()) {
             stIssues.setText("No problems");
             stIssues.setTextColor(Ui.themeColor(this, R.color.ok));
@@ -1057,8 +1118,9 @@ public class EditorActivity extends AppCompatActivity {
             col = sel - code.getLayout().getLineStart(line);
         }
         stPos.setText(String.format(Locale.US, "Ln %d, Col %d", line + 1, col + 1));
-        stLang.setText(ProjectFiles.languageLabel(cur.path));
-        stInfo.setText("UTF-8  \u00B7  LF");
+        stLang.setText(cur.binary ? "Binary" : ProjectFiles.languageLabel(cur.path));
+        stInfo.setText(cur.binary ? ProjectFiles.ext(cur.path).toUpperCase(java.util.Locale.ROOT)
+                + "  \u00B7  read-only" : "UTF-8  \u00B7  LF");
         stSaved.setText(cur.dirty ? "Modified" : "Saved");
         int col2 = Ui.themeColor(this, cur.dirty ? R.color.warn : R.color.ok);
         stSaved.setTextColor(col2);

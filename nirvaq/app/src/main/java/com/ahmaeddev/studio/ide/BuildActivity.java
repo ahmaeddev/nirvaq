@@ -76,7 +76,8 @@ public class BuildActivity extends SubActivity {
         icons = new ImageView[STEPS.length];
         signingError = null;
         // a release APK needs a key: the engine keeps one per project and creates it on first use
-        if (Prefs.release() && ("apk".equals(output) || "aab".equals(output))) {
+        final String bt = buildType();
+        if ("release".equals(bt) && ("apk".equals(output) || "aab".equals(output))) {
             try {
                 // throws when the key the user picked cannot be opened (wrong password, file gone)
                 com.ahmaeddev.studio.build.Keystores.active(this);
@@ -84,15 +85,22 @@ public class BuildActivity extends SubActivity {
                 signingError = String.valueOf(t.getMessage());
             }
         }
-        LogStore.i("Build", "Started " + output + " build of " + project.name + (Prefs.release() ? " (release)" : " (debug)"));
+        LogStore.i("Build", "Started " + output + " build of " + project.name + " (" + bt + ")");
         ProjectRepo.get().setStatus(project.id, Project.BUILDING);
-        String variant = Prefs.release() ? "release" : "debug";
+        String variant = bt;
         ((TextView) findViewById(R.id.bTitle)).setText("apk".equals(output) ? "Assembling " + variant + " APK"
                 : "Assembling " + variant + " " + output.toUpperCase(Locale.ROOT));
         log.append("Variant: ").append(variant).append('\n');
         log.append("Toolchain: ").append(com.ahmaeddev.studio.build.Toolchain.status(this)).append('\n');
         ((TextView) findViewById(R.id.bLog)).setText(log.toString().trim());
         begin();
+    }
+
+    /** The build type this project is set to assemble, kept with the project itself. */
+    private String buildType() {
+        if (project.activeBuildType == null || project.activeBuildType.isEmpty())
+            project.activeBuildType = Prefs.release() ? "release" : "debug";
+        return project.activeBuildType;
     }
 
     private void begin() {
@@ -114,13 +122,14 @@ public class BuildActivity extends SubActivity {
             renderFailure(null, "No project folder at " + Engine.root(this, project));
             return;
         }
-        engine.activeBuildType = Prefs.release() ? "release" : "debug";
+        engine.activeBuildType = buildType();
+        engine.activeFlavor = project.activeFlavor == null ? "" : project.activeFlavor;
         com.ahmaeddev.studio.build.BuildEngine.Options opt = new com.ahmaeddev.studio.build.BuildEngine.Options();
         opt.variant = engine.activeVariant();
         opt.aab = "aab".equals(output);
         // the engine builds aar and jar as library outputs
         opt.library = ("aar".equals(output) || "jar".equals(output)) ? output : "";
-        if (Prefs.release()) {
+        if ("release".equals(buildType())) {
             // the key chosen on the signing screen; the debug key is the engine's default
             opt.signKeyId = com.ahmaeddev.studio.build.Keystores.activeId(this);
         }

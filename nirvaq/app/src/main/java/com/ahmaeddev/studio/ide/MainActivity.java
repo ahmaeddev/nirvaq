@@ -77,7 +77,9 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
             getWindow().getDecorView().postDelayed(() -> Ui.snack(this, "The app closed unexpectedly last time", "View logs",
                     v -> startActivity(new Intent(this, LogsActivity.class))), 1200);
         }
-        if (s == null) {
+        if (s == null && !Prefs.getB("onboard_seen", false)) {
+            // shown once, ever: the screen used to reappear on every cold start
+            Prefs.b("onboard_seen", true);
             getWindow().getDecorView().post(() -> Sheets.confirm(this, "Experimental version",
                     "This is a test build of NIRVAQ IDE, not a stable release: features can change, and project data"
                             + " may be lost between versions.\n\nBuilds run for real here. The engine compiles the sources,"

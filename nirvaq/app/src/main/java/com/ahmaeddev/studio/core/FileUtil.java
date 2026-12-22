@@ -202,6 +202,23 @@ public final class FileUtil {
 
     /** Unzip into dir (zip-slip safe). */
     /** Reads a whole file into memory. */
+    /** The sha256 of a file, lowercase hex, or "" when it cannot be read. */
+    public static String sha256(File f) {
+        if (f == null || !f.isFile()) return "";
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            byte[] d = md.digest();
+            StringBuilder sb = new StringBuilder(d.length * 2);
+            for (byte b : d) sb.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     public static byte[] readBytes(File f) throws IOException {
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream((int) Math.max(64, f.length()));

@@ -1,0 +1,667 @@
+{
+ "schema": "nirvaq.language-icons/1",
+ "generated": "2026-12-22",
+ "note": "Language icons bundled with NIRVAQ IDE. Each entry lists the extensions it covers, the icon shipped inside the app and the official project logo that can be downloaded (url + sha256 + size). Logos are from simple-icons (CC0-1.0); the vector icons are drawn for this app.",
+ "languages": [
+  {
+   "id": "kotlin",
+   "name": "Kotlin",
+   "extensions": [
+    "kt",
+    "kts"
+   ],
+   "color": "#A283E6",
+   "kind": "text",
+   "icon": "icons/kotlin.png",
+   "drawable": "ic_ft_kotlin",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/ebbd39bd320cf8dddf49891c1779cc68225f69af/icons/kotlin.svg",
+    "sha256": "909d1ba63b4bea5843be4579fa68a398c310c3d4748e8e6ba9ea295403984b3b",
+    "bytes": 130,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/kotlin.svg"
+   }
+  },
+  {
+   "id": "java",
+   "name": "Java",
+   "extensions": [
+    "java"
+   ],
+   "color": "#F0A05A",
+   "kind": "text",
+   "icon": "icons/java.png",
+   "drawable": "ic_ft_java",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/ec79be11498ce9b75025db68cdc22f3f225ec74a/icons/openjdk.svg",
+    "sha256": "31c94bd8f864b018d9733c251df186f36e9a0036e43f78d0656895108d438bb3",
+    "bytes": 1774,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/java.svg"
+   }
+  },
+  {
+   "id": "python",
+   "name": "Python",
+   "extensions": [
+    "py",
+    "pyw",
+    "pyi"
+   ],
+   "color": "#4C9BE8",
+   "kind": "text",
+   "icon": "icons/python.png",
+   "drawable": "ic_ft_python",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/c09d57cc6dd7fe6e92cf32134e7afaf81b237071/icons/python.svg",
+    "sha256": "a90c00fd441482b4867ad5d7fa68db56aab4891f1b1e6879fe1ea3b355cf378f",
+    "bytes": 986,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/python.svg"
+   }
+  },
+  {
+   "id": "javascript",
+   "name": "JavaScript",
+   "extensions": [
+    "js",
+    "jsx",
+    "mjs",
+    "cjs"
+   ],
+   "color": "#E8D44D",
+   "kind": "text",
+   "icon": "icons/javascript.png",
+   "drawable": "ic_ft_js",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/javascript.svg",
+    "sha256": "c9be35a7a861ebe80ae4ee706d05004b99ee59fc63db69da6dcc10776718434b",
+    "bytes": 974,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/javascript.svg"
+   }
+  },
+  {
+   "id": "typescript",
+   "name": "TypeScript",
+   "extensions": [
+    "ts",
+    "tsx",
+    "mts",
+    "cts"
+   ],
+   "color": "#4AA3EA",
+   "kind": "text",
+   "icon": "icons/typescript.png",
+   "drawable": "ic_ft_ts",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/typescript.svg",
+    "sha256": "7f023e8d1e767370306ec9437d2de5d5af97491d6208dd7799a3808a7c10a36a",
+    "bytes": 1294,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/typescript.svg"
+   }
+  },
+  {
+   "id": "c",
+   "name": "C",
+   "extensions": [
+    "c",
+    "h"
+   ],
+   "color": "#7A8CA8",
+   "kind": "text",
+   "icon": "icons/c.png",
+   "drawable": "ic_ft_c",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/c.svg",
+    "sha256": "fde4284070eedf24f3acc2f78368b8c25a204f9a1b8831caaae4652c3e716c88",
+    "bytes": 496,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/c.svg"
+   }
+  },
+  {
+   "id": "cpp",
+   "name": "C++",
+   "extensions": [
+    "cpp",
+    "cc",
+    "cxx",
+    "hpp",
+    "hh",
+    "hxx",
+    "ino"
+   ],
+   "color": "#5B9BD5",
+   "kind": "text",
+   "icon": "icons/cpp.png",
+   "drawable": "ic_ft_cpp",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/cplusplus.svg",
+    "sha256": "adf33f5026f3f70d54f1068cb5d1a790c37b2105cbe728edd170251759d13f18",
+    "bytes": 764,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/cpp.svg"
+   }
+  },
+  {
+   "id": "csharp",
+   "name": "C#",
+   "extensions": [
+    "cs",
+    "csx"
+   ],
+   "color": "#9B7BE0",
+   "kind": "text",
+   "icon": "icons/csharp.png",
+   "drawable": "ic_ft_csharp",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/8d21b9910b0d83dede5b9f84df742619c5587ced/icons/dotnet.svg",
+    "sha256": "3b7e1243fb2389116b0a5237c9f07e82f6d2eb18ee40bd232f28abccd7956993",
+    "bytes": 534,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/csharp.svg"
+   }
+  },
+  {
+   "id": "go",
+   "name": "Go",
+   "extensions": [
+    "go"
+   ],
+   "color": "#57C7E3",
+   "kind": "text",
+   "icon": "icons/go.png",
+   "drawable": "ic_ft_go",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/go.svg",
+    "sha256": "36a745fe15584bf138d02ae6abcbdd155bc1cd4f4976634ad34861b2059db559",
+    "bytes": 1636,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/go.svg"
+   }
+  },
+  {
+   "id": "rust",
+   "name": "Rust",
+   "extensions": [
+    "rs"
+   ],
+   "color": "#DEA584",
+   "kind": "text",
+   "icon": "icons/rust.png",
+   "drawable": "ic_ft_rust",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/rust.svg",
+    "sha256": "95a291d8887610d103704adcc5c5f2cbfa4c80a96f8e72b00531d5691beb67a8",
+    "bytes": 4244,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/rust.svg"
+   }
+  },
+  {
+   "id": "ruby",
+   "name": "Ruby",
+   "extensions": [
+    "rb",
+    "rake",
+    "gemspec"
+   ],
+   "color": "#E0565B",
+   "kind": "text",
+   "icon": "icons/ruby.png",
+   "drawable": "ic_ft_ruby",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/f1e0141fcbc10d768cb56f258e42f19901c2d1ab/icons/ruby.svg",
+    "sha256": "956992a81b988b916efdd6f7a78b9f19fe352b5c04f2019af2ce1a89e390ac9d",
+    "bytes": 535,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/ruby.svg"
+   }
+  },
+  {
+   "id": "php",
+   "name": "PHP",
+   "extensions": [
+    "php",
+    "phtml"
+   ],
+   "color": "#8892BF",
+   "kind": "text",
+   "icon": "icons/php.png",
+   "drawable": "ic_ft_php",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/php.svg",
+    "sha256": "cd1beaa0dde7e765b5d2cbae786c1f6db967f72073eb7b9f9bbc63da55b9d0f6",
+    "bytes": 1127,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/php.svg"
+   }
+  },
+  {
+   "id": "swift",
+   "name": "Swift",
+   "extensions": [
+    "swift"
+   ],
+   "color": "#F0734C",
+   "kind": "text",
+   "icon": "icons/swift.png",
+   "drawable": "ic_ft_swift",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/07c9ba1b54cb4b583a9ca69e20f6957e5e30766e/icons/swift.svg",
+    "sha256": "b3d5f49cc459b7a3417db134ec70052c30305c3799d0f854796544c52c18a4bc",
+    "bytes": 1690,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/swift.svg"
+   }
+  },
+  {
+   "id": "dart",
+   "name": "Dart",
+   "extensions": [
+    "dart"
+   ],
+   "color": "#40C4FF",
+   "kind": "text",
+   "icon": "icons/dart.png",
+   "drawable": "ic_ft_dart",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/dart.svg",
+    "sha256": "e02868488ff4ac8e8b22440c6b021e6539f9df21271e0ffb8a7bf92ada0126bb",
+    "bytes": 506,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/dart.svg"
+   }
+  },
+  {
+   "id": "lua",
+   "name": "Lua",
+   "extensions": [
+    "lua"
+   ],
+   "color": "#8E7CE8",
+   "kind": "text",
+   "icon": "icons/lua.png",
+   "drawable": "ic_ft_lua",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/lua.svg",
+    "sha256": "ea6e362187dd07d589930f3bb12e5c624253c60767a554d9ecbea4585cc29a60",
+    "bytes": 4109,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/lua.svg"
+   }
+  },
+  {
+   "id": "shell",
+   "name": "Shell",
+   "extensions": [
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "ksh"
+   ],
+   "color": "#4CC38A",
+   "kind": "text",
+   "icon": "icons/shell.png",
+   "drawable": "ic_ft_shell",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/gnubash.svg",
+    "sha256": "edee96774ff71b672c429c28eb092ab13373677157c86abe7edb0dd699e07986",
+    "bytes": 2032,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/shell.svg"
+   }
+  },
+  {
+   "id": "sql",
+   "name": "SQL",
+   "extensions": [
+    "sql"
+   ],
+   "color": "#E8A33D",
+   "kind": "text",
+   "icon": "icons/sql.png",
+   "drawable": "ic_ft_sql",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/mysql.svg",
+    "sha256": "67c144cc3e44ad14062a3f20ebe29c5e7eeb2c2c9c0f43cf48d87fe6291a8b2d",
+    "bytes": 3625,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/sql.svg"
+   }
+  },
+  {
+   "id": "css",
+   "name": "CSS",
+   "extensions": [
+    "css",
+    "scss",
+    "less",
+    "sass"
+   ],
+   "color": "#4CC3D9",
+   "kind": "text",
+   "icon": "icons/css.png",
+   "drawable": "ic_ft_css",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/b4ce9476c44790950ffcfeb4c52800e70968de40/icons/css.svg",
+    "sha256": "9a97b95e3207aa4a6545dbb862e22450a01f37201c00e6b7d9c2958b59ca9ff9",
+    "bytes": 1479,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/css.svg"
+   }
+  },
+  {
+   "id": "html",
+   "name": "HTML",
+   "extensions": [
+    "html",
+    "htm",
+    "xhtml"
+   ],
+   "color": "#E8734C",
+   "kind": "text",
+   "icon": "icons/html.png",
+   "drawable": "ic_ft_html",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/html5.svg",
+    "sha256": "dfd65fdd7e4f997c6b163e48793de5ad18c4c99e191807a61752ea702f123d1d",
+    "bytes": 327,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/html.svg"
+   }
+  },
+  {
+   "id": "xml",
+   "name": "XML",
+   "extensions": [
+    "xml",
+    "svg",
+    "xsl",
+    "xsd",
+    "plist",
+    "ftl"
+   ],
+   "color": "#4CC38A",
+   "kind": "text",
+   "icon": "icons/xml.png",
+   "drawable": "ic_ft_xml"
+  },
+  {
+   "id": "json",
+   "name": "JSON",
+   "extensions": [
+    "json",
+    "json5",
+    "geojson"
+   ],
+   "color": "#E8C74C",
+   "kind": "text",
+   "icon": "icons/json.png",
+   "drawable": "ic_ft_json",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/json.svg",
+    "sha256": "8cbb06b00889977af13c20b92c4ff8b1c3913f340db49070abc1d582c1e06d5b",
+    "bytes": 2393,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/json.svg"
+   }
+  },
+  {
+   "id": "yaml",
+   "name": "YAML",
+   "extensions": [
+    "yaml",
+    "yml"
+   ],
+   "color": "#E8567A",
+   "kind": "text",
+   "icon": "icons/yaml.png",
+   "drawable": "ic_ft_yaml",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/1d3d81e3593ec292c9b618a563a55ee9ab188c73/icons/yaml.svg",
+    "sha256": "1b76155a5dce1e412ba98b5ef4081bcce729efe1e7fa68bf783f6559d7d56e64",
+    "bytes": 437,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/yaml.svg"
+   }
+  },
+  {
+   "id": "markdown",
+   "name": "Markdown",
+   "extensions": [
+    "md",
+    "markdown",
+    "mdx"
+   ],
+   "color": "#8FA3C4",
+   "kind": "text",
+   "icon": "icons/markdown.png",
+   "drawable": "ic_ft_markdown",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/markdown.svg",
+    "sha256": "fac4fe3491647608362095b4b44d8bb8c45a37231a31309d435bf2e7592ac1e1",
+    "bytes": 401,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/markdown.svg"
+   }
+  },
+  {
+   "id": "gradle",
+   "name": "Gradle",
+   "extensions": [
+    "gradle",
+    "gradle.kts"
+   ],
+   "color": "#4AA3EA",
+   "kind": "text",
+   "icon": "icons/gradle.png",
+   "drawable": "ic_ft_gradle",
+   "logo": {
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/521c96fd04b0ea93034db8715eda5a4de27a58bb/icons/gradle.svg",
+    "sha256": "1ae785093daee910b4bc6ee351742976e441dfcd9bdb13e82a88c0c0ef37022e",
+    "bytes": 911,
+    "source": "simple-icons/simple-icons",
+    "license": "CC0-1.0",
+    "file": "logos/gradle.svg"
+   }
+  },
+  {
+   "id": "props",
+   "name": "Properties",
+   "extensions": [
+    "properties",
+    "pro",
+    "cfg",
+    "ini",
+    "toml",
+    "env",
+    "editorconfig"
+   ],
+   "color": "#8A8F9C",
+   "kind": "text",
+   "icon": "icons/props.png",
+   "drawable": "ic_ft_props"
+  },
+  {
+   "id": "smali",
+   "name": "Smali",
+   "extensions": [
+    "smali"
+   ],
+   "color": "#B08968",
+   "kind": "text",
+   "icon": "icons/smali.png",
+   "drawable": "ic_ft_smali"
+  },
+  {
+   "id": "font",
+   "name": "Font",
+   "extensions": [
+    "ttf",
+    "otf",
+    "woff",
+    "woff2"
+   ],
+   "color": "#8A8F9C",
+   "kind": "binary",
+   "icon": "icons/font.png",
+   "drawable": "ic_ft_font"
+  },
+  {
+   "id": "image",
+   "name": "Image",
+   "extensions": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "ico",
+    "heic"
+   ],
+   "color": "#4CC38A",
+   "kind": "image",
+   "icon": "icons/image.png",
+   "drawable": "ic_ft_image"
+  },
+  {
+   "id": "apk",
+   "name": "APK",
+   "extensions": [
+    "apk",
+    "aab",
+    "apks",
+    "idsig"
+   ],
+   "color": "#4CC38A",
+   "kind": "binary",
+   "icon": "icons/apk.png",
+   "drawable": "ic_ft_apk"
+  },
+  {
+   "id": "archive",
+   "name": "Archive",
+   "extensions": [
+    "zip",
+    "jar",
+    "aar",
+    "tar",
+    "gz",
+    "xz",
+    "7z",
+    "tgz",
+    "bz2"
+   ],
+   "color": "#8A8F9C",
+   "kind": "binary",
+   "icon": "icons/archive.png",
+   "drawable": "ic_ft_zip"
+  },
+  {
+   "id": "dex",
+   "name": "Dex",
+   "extensions": [
+    "dex"
+   ],
+   "color": "#B0704C",
+   "kind": "binary",
+   "vector": "ic_ft_dex",
+   "icon": "vector:ic_ft_dex"
+  },
+  {
+   "id": "class",
+   "name": "Java class",
+   "extensions": [
+    "class"
+   ],
+   "color": "#F0A05A",
+   "kind": "binary",
+   "vector": "ic_ft_class",
+   "icon": "vector:ic_ft_class"
+  },
+  {
+   "id": "so",
+   "name": "Native library",
+   "extensions": [
+    "so"
+   ],
+   "color": "#57C7E3",
+   "kind": "binary",
+   "vector": "ic_ft_so",
+   "icon": "vector:ic_ft_so"
+  },
+  {
+   "id": "apkres",
+   "name": "Compiled resources",
+   "extensions": [
+    "ap_",
+    "arsc",
+    "pak",
+    "flat"
+   ],
+   "color": "#4CC38A",
+   "kind": "binary",
+   "vector": "ic_ft_ap",
+   "icon": "vector:ic_ft_ap"
+  },
+  {
+   "id": "aidl",
+   "name": "AIDL",
+   "extensions": [
+    "aidl"
+   ],
+   "color": "#7A8CA8",
+   "kind": "text",
+   "vector": "ic_ft_aidl",
+   "icon": "vector:ic_ft_aidl"
+  },
+  {
+   "id": "binary",
+   "name": "Binary",
+   "extensions": [
+    "bin",
+    "dat",
+    "db",
+    "sqlite",
+    "o",
+    "a",
+    "elf",
+    "wasm",
+    "pkl",
+    "npy",
+    "pak"
+   ],
+   "color": "#8A8F9C",
+   "kind": "binary",
+   "vector": "ic_ft_binary",
+   "icon": "vector:ic_ft_binary"
+  }
+ ]
+}

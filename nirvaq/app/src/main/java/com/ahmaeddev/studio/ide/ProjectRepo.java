@@ -203,10 +203,15 @@ public final class ProjectRepo {
             changed();
             return;
         }
-        e.activeBuildType = Prefs.release() ? "release" : "debug";
+        // the build type is the project's own when it has one; the setting is only the default
+        String bt = p.activeBuildType == null || p.activeBuildType.isEmpty()
+                ? (Prefs.release() ? "release" : "debug") : p.activeBuildType;
+        if (p.activeBuildType == null || p.activeBuildType.isEmpty()) p.activeBuildType = bt;
+        e.activeBuildType = bt;
+        e.activeFlavor = p.activeFlavor == null ? "" : p.activeFlavor;
         com.ahmaeddev.studio.build.BuildEngine.Options opt = new com.ahmaeddev.studio.build.BuildEngine.Options();
         opt.variant = e.activeVariant();
-        if (Prefs.release()) opt.signKeyId = com.ahmaeddev.studio.build.Keystores.activeId(ctx);
+        if ("release".equals(bt)) opt.signKeyId = com.ahmaeddev.studio.build.Keystores.activeId(ctx);
         p.status = Project.BUILDING;
         changed();
         final com.ahmaeddev.studio.BuildManager m = com.ahmaeddev.studio.BuildManager.get();

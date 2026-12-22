@@ -1,0 +1,118 @@
+{
+ "schema": "nirvaq.fonts/1",
+ "generated": "2026-12-22",
+ "note": "Fonts for the editor, the terminal and the interface. bundled=true: the file is compiled into the APK (res/font) and its sha256 is the hash of that file. bundled=false: the font is downloaded on the device from the url and the sha256 is checked before it is installed. upstreamSha256, when present, is the hash of the same family at its original source. All fonts are OFL-1.1.",
+ "fonts": [
+  {
+   "id": "cairo_ui",
+   "label": "Cairo (UI, Arabic + Latin)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/d2528f6d1f43e7d9d0d2e1794afe2ad6fd7d56ba/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf",
+   "sha256": "667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964",
+   "size": 599548,
+   "bundled": true,
+   "file": "cairo_ui.ttf"
+  },
+  {
+   "id": "amiri_serif",
+   "label": "Amiri Regular (Arabic serif)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/39d11bc313031c9f68e21a297ce5e4a15cc5365e/ofl/amiri/Amiri-Regular.ttf",
+   "sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7",
+   "size": 431116,
+   "bundled": true,
+   "file": "amiri_serif.ttf"
+  },
+  {
+   "id": "firacode_regular",
+   "label": "Fira Code (code, ligatures)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/30485dad1f47216a16c95042e455d0a3105e031c/ofl/firacode/FiraCode%5Bwght%5D.ttf",
+   "sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb",
+   "size": 260364,
+   "bundled": true,
+   "file": "firacode_regular.ttf"
+  },
+  {
+   "id": "robotomono_regular",
+   "label": "Roboto Mono (code)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/b01086459d9d41ece904d39155b93f7bd3a676f2/ofl/robotomono/RobotoMono%5Bwght%5D.ttf",
+   "sha256": "66a80e79d17e4c7cabd162e2916578a4cc08fd19eef6e2a643305eae9c567b2b",
+   "size": 183700,
+   "bundled": true,
+   "file": "robotomono_regular.ttf"
+  },
+  {
+   "id": "jbmono_regular",
+   "label": "JetBrains Mono Regular (code)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/02bb50b082dad9ef8a0f33ac393839202b760223/fonts/ttf/JetBrainsMono-Regular.ttf",
+   "sha256": "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f",
+   "size": 273900,
+   "bundled": true,
+   "file": "jbmono_regular.ttf",
+   "upstreamSha256": "e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1"
+  },
+  {
+   "id": "jbmono_bold",
+   "label": "JetBrains Mono Bold (code)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/02bb50b082dad9ef8a0f33ac393839202b760223/fonts/ttf/JetBrainsMono-Bold.ttf",
+   "sha256": "5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb",
+   "size": 277828,
+   "bundled": true,
+   "file": "jbmono_bold.ttf",
+   "upstreamSha256": "d22c4f3821d725eb01210d278d95dfcfcaadc34699a06658d47c8a5cc5830ada"
+  },
+  {
+   "id": "sourcecodepro_regular",
+   "label": "Source Code Pro Regular (code)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/adobe-fonts/source-code-pro/2ef38a8012b47b566fb2cc66bddb5e47f39af92a/OTF/SourceCodePro-Regular.otf",
+   "sha256": "9f9664e2edf6f045c11e774f9bd0be6993971f2544a39061a5ce478b96b051f8",
+   "size": 131128,
+   "bundled": false,
+   "file": "scp_regular.otf"
+  },
+  {
+   "id": "ibmplexmono_regular",
+   "label": "IBM Plex Mono Regular (code)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/633f3200539c52ee0aba2dfd7f46921417a81877/ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+   "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
+   "size": 135580,
+   "bundled": false,
+   "file": "ibmplex.otf"
+  },
+  {
+   "id": "notosansarabic_regular",
+   "label": "Noto Sans Arabic (UI)",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/e5ee31305efa101c2cae65f44d9642df2c8f0b4d/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf",
+   "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+   "size": 844676,
+   "bundled": false,
+   "file": "noto_arabic.ttf"
+  },
+  {
+   "id": "inter_ui",
+   "label": "Inter (UI, bundled)",
+   "license": "OFL-1.1",
+   "size": 78032,
+   "bundled": true,
+   "file": "inter_regular.otf",
+   "origin": "bundled with the app (Inter by Rasmus Andersson, OFL-1.1)"
+  },
+  {
+   "id": "ofl",
+   "label": "SIL Open Font License 1.1",
+   "license": "OFL-1.1",
+   "url": "https://raw.githubusercontent.com/google/fonts/aaef373d99dfcb06ec1a9500ad6f42d3d3f2eaf4/ofl/cairo/OFL.txt",
+   "sha256": "a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9",
+   "size": 4473,
+   "bundled": true,
+   "file": "OFL.txt"
+  }
+ ]
+}

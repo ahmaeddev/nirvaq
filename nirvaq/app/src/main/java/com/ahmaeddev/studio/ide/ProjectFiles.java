@@ -197,23 +197,101 @@ public final class ProjectFiles {
     }
 
     public static int iconFor(String name) {
-        switch (ext(name)) {
-            case "kt": return R.drawable.ic_kotlin;
-            case "java": return R.drawable.ic_coffee;
-            case "xml": return R.drawable.ic_code;
-            case "gradle": case "kts": return R.drawable.ic_build;
-            default: return R.drawable.ic_file;
-        }
+        // one drawn badge per language, the same one the tree, the tabs and the menus use
+        int id = com.ahmaeddev.studio.core.FileIcons.of(name);
+        return id == 0 ? R.drawable.ic_file : id;
     }
 
     public static int colorFor(String name) {
         switch (ext(name)) {
-            case "kt": return 0xFFA283E6;
+            case "kt": case "kts": return 0xFFA283E6;
             case "java": return 0xFFF0A05A;
             case "xml": return 0xFF4CC38A;
-            case "gradle": case "kts": return 0xFF4AA3EA;
+            case "gradle": return 0xFF4AA3EA;
+            case "c": case "h": return 0xFF7E9BC4;
+            case "cpp": case "cc": case "cxx": case "hpp": case "hh": return 0xFF6E9FD8;
+            case "py": case "pyw": return 0xFF5BA0D0;
+            case "js": case "jsx": case "mjs": return 0xFFE8C86A;
+            case "ts": case "tsx": return 0xFF6BA7E8;
+            case "json": return 0xFFCBC06A;
+            case "yaml": case "yml": return 0xFFB9A2E0;
+            case "md": case "markdown": return 0xFF8FB3D9;
+            case "sh": case "bash": return 0xFF7FC8A8;
+            case "rs": return 0xFFD8A683;
+            case "go": return 0xFF6FC6E8;
             default: return 0xFF8A8F9C;
         }
+    }
+
+    // ---- text or binary ------------------------------------------------------------------
+
+    /** True when the file is not meant to be opened as text: an image, an archive, a compiled
+     *  class, a dex, a shared object, an APK. Detected by extension first, then by content. */
+    public static boolean isBinary(Context c, Project p, String rel) {
+        File f = file(c, p, rel);
+        if (!f.isFile()) return false;
+        return com.ahmaeddev.studio.core.FileUtil.isBinaryExt(f)
+                || com.ahmaeddev.studio.core.FileUtil.looksBinary(f);
+    }
+
+    /** UTF-8 text, or an empty string when the file is binary. */
+    public static String text(Context c, Project p, String rel) {
+        return isBinary(c, p, rel) ? "" : read(c, p, rel);
+    }
+
+    public static long sizeOf(Context c, Project p, String rel) {
+        return file(c, p, rel).length();
+    }
+
+    /** A hex dump of the first bytes, so a binary file still says what it is. */
+    public static String hexPreview(Context c, Project p, String rel, int maxBytes) {
+        File f = file(c, p, rel);
+        if (!f.isFile()) return "";
+        byte[] data = new byte[(int) Math.min(Math.max(0, maxBytes), f.length())];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int read = 0;
+            while (read < data.length) {
+                int n = in.read(data, read, data.length - read);
+                if (n <= 0) break;
+                read += n;
+            }
+            if (read < data.length) {
+                byte[] cut = new byte[read];
+                System.arraycopy(data, 0, cut, 0, read);
+                data = cut;
+            }
+        } catch (Exception e) {
+            return "";
+        }
+        return dump(data, f.length());
+    }
+
+    private static String dump(byte[] data, long total) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < data.length; i += 16) {
+            sb.append(pad(Long.toHexString(i), 8)).append("  ");
+            StringBuilder ascii = new StringBuilder();
+            for (int j = 0; j < 16; j++) {
+                if (i + j < data.length) {
+                    int b = data[i + j] & 0xFF;
+                    sb.append(pad(Integer.toHexString(b), 2)).append(' ');
+                    ascii.append(b >= 32 && b < 127 ? (char) b : '.');
+                } else {
+                    sb.append("   ");
+                }
+                if (j == 7) sb.append(' ');
+            }
+            sb.append(" |").append(ascii).append("|\n");
+        }
+        sb.append("\n").append(data.length).append(" of ").append(total).append(" bytes shown");
+        sb.append("\nThis file has no text to edit.\n");
+        return sb.toString();
+    }
+
+    private static String pad(String s, int width) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = s.length(); i < width; i++) sb.append('0');
+        return sb.append(s).toString();
     }
 
     // ---- seeding -------------------------------------------------------------------------
