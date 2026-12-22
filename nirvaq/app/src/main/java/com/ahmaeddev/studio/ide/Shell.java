@@ -63,41 +63,20 @@ public final class Shell {
         }).start();
     }
 
-    /** busybox reads its applet from argv[0], so it is linked under real names into files/bin. */
+    /** busybox answers to its applet names, so each one is linked into the app's own files/bin. */
+    private static final String[] APPLETS = {"busybox", "sh", "ls", "cat", "grep", "sed", "awk",
+            "find", "cp", "mv", "rm", "mkdir", "touch", "head", "tail", "wc", "sort", "uniq",
+            "tar", "gzip", "df", "du", "ps", "env", "echo", "chmod", "ln", "unzip", "zip",
+            "xzcat", "unxz"};
+
+    /** The shell a terminal session runs: the bundled busybox through files/bin, else /system/bin/sh. */
     public static File shell(Context c) {
         try {
-            File bin = new File(c.getFilesDir(), "bin");
+            File bin = com.ahmaeddev.studio.core.Binaries.dir(c);
             bin.mkdirs();
-            File real = new File(c.getApplicationInfo().nativeLibraryDir, "libbusybox.so");
-            if (!real.isFile()) return new File("/system/bin/sh");
-            for (String n : new String[]{"busybox", "sh", "ls", "cat", "grep", "sed", "awk", "find",
-                    "cp", "mv", "rm", "mkdir", "touch", "head", "tail", "wc", "sort", "uniq",
-                    "tar", "gzip", "df", "du", "ps", "env", "echo", "chmod", "ln", "unzip", "zip"}) {
-                File link = new File(bin, n);
-                if (link.exists()) continue;
-                try {
-                    android.system.Os.symlink(real.getAbsolutePath(), link.getAbsolutePath());
-                } catch (Throwable t) {
-                    try {
-                        android.system.Os.link(real.getAbsolutePath(), link.getAbsolutePath());
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            File prootLib = new File(c.getApplicationInfo().nativeLibraryDir, "libproot.so");
-            if (prootLib.isFile()) {
-                File link = new File(bin, "proot");
-                if (!link.exists()) {
-                    try {
-                        android.system.Os.symlink(prootLib.getAbsolutePath(), link.getAbsolutePath());
-                    } catch (Throwable t) {
-                        try {
-                            android.system.Os.link(prootLib.getAbsolutePath(), link.getAbsolutePath());
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                }
-            }
+            if (!com.ahmaeddev.studio.core.Binaries.busybox(c).isFile()) return new File("/system/bin/sh");
+            com.ahmaeddev.studio.core.Binaries.applets(c, "busybox", APPLETS);
+            com.ahmaeddev.studio.core.Binaries.tool(c, "proot");
             File sh = new File(bin, "sh");
             return sh.exists() ? sh : new File("/system/bin/sh");
         } catch (Throwable t) {

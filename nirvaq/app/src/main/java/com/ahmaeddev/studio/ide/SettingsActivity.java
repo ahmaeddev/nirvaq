@@ -113,8 +113,8 @@ public class SettingsActivity extends SettingsBase {
 
         label(list, "BUILD");
         c = card();
-        choice(c, R.drawable.ic_build, 0, "Default build type", new String[]{"Debug", "Release"}, () -> Prefs.release() ? 1 : 0,
-                i -> Prefs.s("variant", i == 1 ? "release" : "debug"));
+        choice(c, R.drawable.ic_build, 0, "Default build type for new projects", new String[]{"Debug", "Release"},
+                () -> "release".equals(Prefs.defBuildType()) ? 1 : 0, i -> Prefs.setDefBuildType(i == 1 ? "release" : "debug"));
         action(c, R.drawable.ic_build, 3, "Build type of a project",
                 "Each project keeps its own, on the signing screen", false, () ->
                 Sheets.info(this, "Build type per project", "The build type is stored with the project (debug or"

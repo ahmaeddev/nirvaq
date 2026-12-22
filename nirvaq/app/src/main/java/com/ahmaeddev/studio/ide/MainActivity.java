@@ -87,7 +87,12 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
                             + " an IDE needs:\n\u2022 Files and storage, to read and write project folders\n"
                             + "\u2022 Battery optimisation exemption, so a long build is not killed\n"
                             + "\u2022 Notifications, to report a finished build",
-                    "Grant permissions", false, () -> Perms.ask(this)));
+                    "Grant permissions", false, () -> {
+                        // marked where the ask happens as well: the nudge in onStart is for
+                        // "asked once and access is still off", and it must not return by itself
+                        Prefs.b("perm_asked", true);
+                        Perms.ask(this);
+                    }));
         }
 
         list = findViewById(R.id.list);
@@ -137,6 +142,7 @@ public class MainActivity extends AppCompatActivity implements HomeAdapter.Liste
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         super.onRequestPermissionsResult(code, perms, grants);
+        Prefs.b("perm_asked", true);   // asked once and for real, so it is not asked again
         Perms.result(this, code);
     }
 

@@ -56,10 +56,10 @@ public class BuildService extends Service {
                 BuildEngine engine = new BuildEngine(new AndroidBuildEnv(BuildService.this), p, opt, new BuildEngine.Listener() {
                     private long last;
                     private int lastPercent;
-                    @Override public void onStage(String stage, int percent) {
+                    @Override public void onStage(String phase, String step, int percent) {
                         lastPercent = percent;
-                        mgr.postStage(stage, percent);
-                        if (nm != null) nm.notify(ONGOING_ID, ongoing(title, vname, stage, percent));
+                        mgr.postStage(phase, step, percent);
+                        if (nm != null) nm.notify(ONGOING_ID, ongoing(title, vname, phase + " \u00B7 " + step, percent));
                     }
                     @Override public void onLog(String line) {
                         mgr.postLog(line);

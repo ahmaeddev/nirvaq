@@ -35,6 +35,112 @@ public final class TarExtract {
         }
     }
 
+    /** The memory the bundled decoder is given: the dictionary an .xz declares has to fit in it. */
+    public static final long JAVA_DICT_LIMIT = 64L << 20;
+
+    /**
+     * Extracts a {@code .tar.xz} with a fallback for the archives the bundled decoder cannot read.
+     *
+     * <p>The pure-Java xz decoder allocates the dictionary the archive declares and is only given
+     * {@link #JAVA_DICT_LIMIT}: an archive packed with a bigger one fails right away (measured:
+     * 262,248 KiB demanded for a 256 MiB build). When that happens and a busybox was supplied, the
+     * bytes are decoded again by {@code busybox xzcat}, whose decoder keeps the dictionary in its own
+     * buffer (it reads up to 128 MiB and answers anything bigger with "unxz: corrupted data"), and
+     * every byte still lands in the same tar reader below, so the fallback yields exactly the archive's
+     * content. The header is read first: an archive whose declared dictionary already exceeds the cap
+     * goes straight to the fallback instead of failing once and decoding twice.</p>
+     */
+    public static int extract(File archive, File dest, Progress p, File busybox) throws IOException {
+        if (!archive.getName().endsWith(".xz")) return extract(archive, dest, p);
+        long dict = xzDictionary(readHead(archive));
+        if (dict < 0 || dict <= JAVA_DICT_LIMIT) {
+            try {
+                return extract(archive, dest, p);
+            } catch (IOException e) {
+                if (busybox == null || !busybox.isFile()) throw e;
+                return throughBusybox(archive, dest, p, busybox, e);
+            }
+        }
+        IOException tooBig = new IOException(archive.getName() + " declares a " + human(dict)
+                + " dictionary and the bundled decoder is capped at " + human(JAVA_DICT_LIMIT) + ".");
+        if (busybox == null || !busybox.isFile()) throw tooBig;
+        return throughBusybox(archive, dest, p, busybox, tooBig);
+    }
+
+    /** Decodes the archive with busybox in front of the same tar reader. */
+    private static int throughBusybox(File archive, File dest, Progress p, File busybox, IOException why)
+            throws IOException {
+        Process pr;
+        try {
+            pr = new ProcessBuilder(busybox.getAbsolutePath(), "xzcat", archive.getAbsolutePath()).start();
+        } catch (IOException e) {
+            throw new IOException("busybox could not be started (" + e.getMessage()
+                    + ") after the bundled decoder failed: " + why.getMessage());
+        }
+        try (InputStream in = new BufferedInputStream(pr.getInputStream(), 1 << 16)) {
+            return extract(in, dest, archive.length(), p);
+        } catch (IOException e) {
+            throw new IOException("busybox xzcat could not read " + archive.getName() + ": "
+                    + err(pr.getErrorStream()) + " (bundled decoder: " + why.getMessage() + ")", e);
+        } finally {
+            pr.destroy();
+        }
+    }
+
+    /** The first bytes of the archive: enough for its stream header and block header. */
+    private static byte[] readHead(File f) {
+        byte[] b = new byte[4096];
+        try (InputStream in = new FileInputStream(f)) {
+            int off = 0;
+            while (off < b.length) {
+                int n = in.read(b, off, b.length - off);
+                if (n <= 0) break;
+                off += n;
+            }
+            return java.util.Arrays.copyOf(b, off);
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
+    /** The error output of a finished process, trimmed and short enough for one message. */
+    private static String err(InputStream in) {
+        try (InputStream s = in) {
+            String t = new String(readN(s, 4096), StandardCharsets.UTF_8).trim();
+            return t.isEmpty() ? "no error output" : t.replace('\n', ' ');
+        } catch (IOException e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
+    /**
+     * The dictionary an .xz needs, read out of its own header, or -1 when the layout is not the plain
+     * single-block .xz an archive is. The stream starts with 6 bytes of magic, then 2 bytes of stream
+     * flags and a 4-byte CRC32; the block header that follows begins with its own size byte
+     * ({@code (V+1)*4} bytes) and a flags byte, then a filter list. LZMA2 is filter 0x21 with a single
+     * properties byte, and its dictionary is {@code (2 | (p&1)) << (p/2 + 11)} bytes.
+     */
+    public static long xzDictionary(byte[] head) {
+        if (head == null || head.length < 20) return -1;
+        if (!(head[0] == (byte) 0xFD && head[1] == '7' && head[2] == 'z' && head[3] == 'X'
+                && head[4] == 'Z' && head[5] == 0)) return -1;
+        int size = ((head[12] & 0xFF) + 1) * 4;
+        if (size < 8 || 12 + size > head.length) return -1;
+        int i = 14;
+        while (i + 3 <= 12 + size) {
+            int id = (head[i] & 0xFF) | ((head[i + 1] & 0xFF) << 8);
+            int props = head[i + 2] & 0xFF;
+            i += 3 + props;
+            if (id == 0x21 && props == 1) {
+                int prop = head[i - 1] & 0xFF;
+                return (2L | (prop & 1L)) << (prop / 2 + 11);
+            }
+        }
+        return -1;
+    }
+
+    private static String human(long bytes) { return (bytes >> 20) + " MiB"; }
+
     static int extract(InputStream in, File dest, long total, Progress p) throws IOException {
         dest.mkdirs();
         String canonDest = dest.getCanonicalPath() + File.separator;

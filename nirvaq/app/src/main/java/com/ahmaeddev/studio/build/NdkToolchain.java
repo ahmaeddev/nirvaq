@@ -43,8 +43,14 @@ public final class NdkToolchain {
     public static final class Entry {
         public final String id, hostAbi, label, url;
         public final long size;
+        /** The dictionary the archive declares in bytes, or 0 when it was never read; see {@link #dictOf}. */
+        public final long dict;
         Entry(String id, String hostAbi, String label, String url, long size) {
-            this.id = id; this.hostAbi = hostAbi; this.label = label; this.url = url; this.size = size;
+            this(id, hostAbi, label, url, size, 0L);
+        }
+        Entry(String id, String hostAbi, String label, String url, long size, long dict) {
+            this.id = id; this.hostAbi = hostAbi; this.label = label; this.url = url;
+            this.size = size; this.dict = dict;
         }
     }
 
@@ -53,7 +59,55 @@ public final class NdkToolchain {
             "https://github.com/HomuHomu833/android-ndk-custom/releases/download/r30/android-ndk-r30-aarch64-linux-android.tar.xz",
             186322532L);
 
-    public static final Entry[] ALL = { NDK_ARM64 };
+    /**
+     * NDK r30 built to run on 32-bit Android, the other Android host of the same community release.
+     * Its archive is compressed with an LZMA2 dictionary of 256 MiB (properties byte 0x20, meaning
+     * {@code (2|0) << (32/2+11)}), which no decoder available on an Android device can produce, so
+     * {@link #unpackProblem} refuses the download instead of spending 166 MB on it. The recorded
+     * dictionary is used when the live header cannot be fetched; {@link #dictOf} prefers the header.
+     */
+    public static final Entry NDK_ARMV7 = new Entry("ndk-r30-armv7a", "armeabi-v7a", "Android NDK r30, 32-bit host",
+            "https://github.com/HomuHomu833/android-ndk-custom/releases/download/r30/android-ndk-r30-armv7a-linux-androideabi.tar.xz",
+            174078060L, 256L << 20);
+
+    public static final Entry[] ALL = { NDK_ARM64, NDK_ARMV7 };
+
+    /**
+     * The biggest dictionary a decoder here produces.
+     *
+     * <p>The built-in xz decoder allocates the dictionary in one array and is capped at
+     * {@link TarExtract#JAVA_DICT_LIMIT}; past that its fallback hands the stream to busybox, which
+     * keeps its own buffer and reads up to 128 MiB ("unxz: corrupted data" beyond). 128 MiB is
+     * therefore the ceiling for an archive on this device.</p>
+     */
+    public static final long XZ_LIMIT = 128L << 20;
+
+    /** The dictionary an entry's archive declares: its live header when reachable, else the recorded one. */
+    public static long dictOf(Entry e) throws IOException {
+        long d = TarExtract.xzDictionary(Net.peek(e.url, 4096));
+        return d > 0 ? d : e.dict;
+    }
+
+    /**
+     * Why this entry cannot be unpacked here, or null when nothing stands in the way.
+     *
+     * <p>Checked before the first byte is downloaded: the 32-bit host toolchain is a 166 MB archive
+     * whose dictionary the device cannot decode, and a phone should not pay for that traffic only to
+     * watch it fail. The text says what to do instead, and it is what the NDK screen shows.</p>
+     */
+    public static String unpackProblem(Entry e) {
+        long dict;
+        try {
+            dict = dictOf(e);
+        } catch (IOException ex) {
+            dict = e.dict;
+        }
+        if (dict <= 0 || dict <= XZ_LIMIT) return null;
+        return e.label + " is packed with a " + (dict >> 20) + " MiB dictionary and this device reads at most "
+                + (XZ_LIMIT >> 20) + " MiB, so the " + (e.size >> 20) + " MB download would be thrown away."
+                + " Build the native libraries on a computer or with the \"Native libraries\" GitHub job and copy"
+                + " the .so files into app/src/main/jniLibs/<abi>/.";
+    }
 
     /** Target ABIs a single host toolchain can produce. */
     public static final String[] TARGET_ABIS = { "arm64-v8a", "armeabi-v7a", "x86", "x86_64" };
@@ -131,12 +185,14 @@ public final class NdkToolchain {
 
     /** Download + unpack the toolchain. Blocking; call from a background thread. */
     public static void install(Context c, Entry e, Net.Progress progress) throws IOException {
+        String problem = unpackProblem(e);
+        if (problem != null) throw new IOException(problem);
         File dir = home(c, e);
         FileUtil.deleteRecursive(dir);
         dir.mkdirs();
         File archive = new File(c.getCacheDir(), e.id + ".tar.xz");
         try {
-            Net.download(e.url, archive, progress);
+            Net.download(e.url, archive, progress, true);
             if (e.size > 0 && archive.length() != e.size) {
                 throw new IOException("Downloaded " + archive.length() + " bytes, expected " + e.size
                         + ". The file was changed or the download broke.");

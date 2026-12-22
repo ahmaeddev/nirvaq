@@ -356,7 +356,7 @@ public final class AiTools {
         final BuildEngine.Result[] res = new BuildEngine.Result[1];
         final CountDownLatch done = new CountDownLatch(1);
         BuildManager.Listener l = new BuildManager.Listener() {
-            @Override public void onStage(String stage, int percent) { }
+            @Override public void onStage(String phase, String step, int percent) { }
 
             @Override public void onLog(String line) {
                 synchronized (tail) {

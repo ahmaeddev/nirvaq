@@ -41,6 +41,15 @@ public final class AndroidBuildEnv implements BuildEnv {
     @Override public void jvmFailed(String reason) { com.ahmaeddev.studio.JvmManager.forgetSelfTest(ctx); }
     @Override public int nativeAlign() { return Prefs.bool(ctx, Prefs.ALIGN_16K, true) ? 16384 : 4096; }
 
+    @Override public Signer.Schemes signSchemes() {
+        Signer.Schemes s = new Signer.Schemes();
+        s.v1 = Prefs.signV1(ctx);
+        s.v2 = Prefs.signV2(ctx);
+        s.v3 = Prefs.signV3(ctx);
+        s.v4 = Prefs.signV4(ctx);
+        return s;
+    }
+
     @Override public Signer.Key signingKey(String keyId) throws Exception {
         Keystores.Entry e = null;
         if ("debug".equals(keyId)) {

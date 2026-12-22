@@ -129,7 +129,11 @@ public class Project {
         if (!activeFlavor.isEmpty() && findFlavor(activeFlavor) == null) activeFlavor = "";
         for (ModuleCfg m : modules) m.detect(root);
     }
-    public File buildLog() { return new File(workDir(), "last-build.log"); }
+    /** The log of the last build of this project's active variant: one file per variant, not one shared. */
+    public File buildLog() { return buildLog(activeVariant().name); }
+
+    /** The log of the last build of a given variant. */
+    public File buildLog(String variantName) { return new File(workDir(), "logs/" + variantName + ".log"); }
 
     public File javaRoot() {
         if (!javaDirs.isEmpty()) return javaDirs.get(0);

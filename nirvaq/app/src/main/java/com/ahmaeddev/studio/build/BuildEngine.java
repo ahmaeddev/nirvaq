@@ -51,7 +51,8 @@ import java.util.zip.ZipOutputStream;
 public final class BuildEngine {
 
     public interface Listener {
-        void onStage(String stage, int percent);
+        /** The phase a build is in and the step it runs inside it, with the overall percentage. */
+        void onStage(String phase, String step, int percent);
         void onLog(String line);
         /** A library file is being downloaded. */
         default void onDownload(String name, long done, long total, int filesDone) { }
@@ -60,10 +61,14 @@ public final class BuildEngine {
     public static final class Diag {
         public String file;
         public int line;
+        /** Column the compiler named, 0 when it did not; the editor can jump to it. */
+        public int col;
         public String message;
         public boolean error = true;
         @Override public String toString() {
-            return (file == null ? "" : file + (line > 0 ? ":" + line : "") + ": ") + message;
+            if (file == null || file.isEmpty()) return message;
+            String at = line > 0 ? (col > 0 ? ": (" + line + ", " + col + ")" : ":" + line) : "";
+            return file + at + ": " + message;
         }
     }
 
@@ -88,7 +93,7 @@ public final class BuildEngine {
         public String variant = "";
         public String errorText = "";
         public String log = "";
-        public String keyName = "", keySha256 = "";
+        public String keyName = "", keySha256 = "", schemes = "";
         public boolean keyDebug;
         public long millis;
         public final List<Diag> diags = new ArrayList<>();
@@ -144,8 +149,8 @@ public final class BuildEngine {
         if (l == null) return null;
         final Handler main = new Handler(Looper.getMainLooper());
         return new Listener() {
-            @Override public void onStage(final String stage, final int percent) {
-                main.post(new Runnable() { @Override public void run() { l.onStage(stage, percent); } });
+            @Override public void onStage(final String phase, final String step, final int percent) {
+                main.post(new Runnable() { @Override public void run() { l.onStage(phase, step, percent); } });
             }
             @Override public void onLog(final String line) {
                 main.post(new Runnable() { @Override public void run() { l.onLog(line); } });
@@ -199,7 +204,12 @@ public final class BuildEngine {
         r.diags.addAll(diags);
         log((r.success ? "BUILD SUCCESSFUL" : r.cancelled ? "BUILD CANCELLED" : "BUILD FAILED") + " in " + (r.millis / 1000.0) + " s");
         r.log = fullLog.toString();
-        try { FileUtil.writeText(p.buildLog(), r.log); } catch (IOException ignored) { }
+        try {
+            File lf = p.buildLog();
+            File dir = lf.getParentFile();
+            if (dir != null) dir.mkdirs();
+            FileUtil.writeText(lf, r.log);
+        } catch (IOException ignored) { }
         return r;
     }
 
@@ -498,7 +508,12 @@ public final class BuildEngine {
                 KotlinSupport.Output ko = KotlinSupport.compile(env, new File(cacheV, "kotlin"), ktFiles,
                         KotlinSupport.javaSources(javaDirs), androidJar, libs.jars, gen, new KotlinSupport.Log() {
                             // BuildEngine.this.log — without the qualifier this calls itself for ever
-                            @Override public void log(String s) { BuildEngine.this.log(s); }
+                            @Override public void log(String s) {
+                                BuildEngine.this.log(s);
+                                // kotlinc reports "e: file.kt: (12, 5): message": turned into a diagnostic
+                                // so the editor and the build screen can point at the line it names
+                                kotlinDiags(s);
+                            }
                         });
                 if (ko.classesJar != null && ko.classesJar.isFile()) libs.jars.add(ko.classesJar);
                 if (ko.stdlibJar != null && ko.stdlibJar.isFile() && !libs.jars.contains(ko.stdlibJar)) libs.jars.add(ko.stdlibJar);
@@ -664,15 +679,18 @@ public final class BuildEngine {
                 r.keyDebug = "AhmaedDev Studio debug key".equals(key.name);
                 r.keySha256 = KeyTool.describe(key.file, key.storePass.toCharArray(), key.alias).sha256;
             } catch (Exception ignored) { }
+            Signer.Schemes schemes = env.signSchemes();
             File signedTmp = new File(out.getPath() + ".tmp");
             if (opt.aab) {
                 Signer.signBundle(key, unsigned, signedTmp);
                 log("Bundle signed with: " + key.name);
             } else {
-                Signer.sign(key, unsigned, signedTmp, minSdk);
-                log("Signed with: " + key.name);
+                Signer.sign(key, unsigned, signedTmp, minSdk, schemes);
+                r.schemes = schemes.text();
+                log("Signed with: " + key.name + " (" + schemes.text() + ")");
                 if (env.verifySignature()) {
-                    String verdict = Signer.verify(signedTmp, minSdk);
+                    // v4 lives in the detached .idsig beside the APK: it is checked with it
+                    String verdict = Signer.verify(signedTmp, minSdk, Signer.idsigOf(signedTmp));
                     if (verdict != null && verdict.startsWith("FAILED"))
                         throw new BuildException("Signature verification failed: " + verdict, false, true);
                     log("Signature verified: " + verdict);
@@ -688,6 +706,17 @@ public final class BuildEngine {
             java.nio.file.Files.move(signedTmp.toPath(), out.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                     java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            // the detached v4 signature travels with the APK it belongs to
+            File idsigTmp = Signer.idsigOf(signedTmp);
+            File idsigOut = Signer.idsigOf(out);
+            if (idsigTmp.isFile()) {
+                java.nio.file.Files.move(idsigTmp.toPath(), idsigOut.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                log("Detached v4 signature: " + idsigOut.getAbsolutePath());
+            } else if (idsigOut.exists() && !idsigOut.delete()) {
+                log("The old " + idsigOut.getName() + " could not be removed");
+            }
         } catch (Exception e) {
             throw new BuildException("Signing failed: " + e.getMessage(), false, true);
         } finally {
@@ -863,10 +892,20 @@ public final class BuildEngine {
     }
 
     private void addDiag(String file, int line, String msg, boolean error) {
+        addDiag(file, line, 0, msg, error);
+    }
+
+    /** Adds one diagnostic; an error the compiler already reported is not repeated. */
+    private void addDiag(String file, int line, int col, String msg, boolean error) {
+        for (Diag x : diags) {
+            if (x.error == error && x.line == line && x.col == col
+                    && eq(x.file, file) && eq(x.message, msg)) return;
+        }
         Diag d = new Diag();
         d.file = file;
         d.line = line;
         d.message = msg;
+        d.col = col;
         d.error = error;
         diags.add(d);
     }
@@ -1509,7 +1548,8 @@ public final class BuildEngine {
                 .append(aptOverall(v)).append('|');
         try {
             Signer.Key k = env.signingKey(signId(v));
-            sb.append(k.file.getPath()).append(k.file.length()).append(k.file.lastModified()).append(k.alias);
+            sb.append(k.file.getPath()).append(k.file.length()).append(k.file.lastModified()).append(k.alias)
+                    .append('|').append(env.signSchemes().text());
         } catch (Exception e) { sb.append("nokey"); }
         for (File f : java) sb.append(dirFingerprint(f));
         for (File f : res) sb.append(dirFingerprint(f));
@@ -1550,19 +1590,43 @@ public final class BuildEngine {
         return FileUtil.sha1(sb.toString());
     }
 
+    /**
+     * The six phases a build reports, each holding the steps that belong to it. The build screen
+     * shows the phase and the step it is inside; the detailed log keeps every line.
+     */
+    public static final String CONFIGURE = "Configure", RESOURCES = "Process resources",
+            COMPILE = "Compile sources", DEX = "Dex & merge", PACKAGE = "Package", SIGN = "Sign";
+
+    /** Which phase a step belongs to: a stable, coarse name over the engine's fine-grained steps. */
+    public static String phaseOf(String step) {
+        if (step == null) return CONFIGURE;
+        if (step.startsWith("Preparing") || step.startsWith("Resolving") || step.startsWith("Merging manifest")) return CONFIGURE;
+        if (step.startsWith("Compiling resources") || step.startsWith("Linking resources")) return RESOURCES;
+        if (step.startsWith("Compiling") || step.startsWith("Annotation") || step.startsWith("Running")) return COMPILE;
+        if (step.startsWith("Dex")) return DEX;
+        if (step.startsWith("Packaging")) return PACKAGE;
+        if (step.startsWith("Signing")) return SIGN;
+        return step;
+    }
+
     private void stage(String name, int percent) throws BuildException {
         check();
         stageName = name;
         stageOut.setLength(0);
         log("\n== " + name + " ==");
-        if (listener != null) listener.onStage(name, percent);
+        if (listener != null) listener.onStage(phaseOf(name), name, percent);
     }
 
     private void check() throws BuildException {
         if (cancelled) throw new BuildException("Build cancelled", true);
     }
 
+    private String lastLine;
+
+    /** Writes one line; a line identical to the one before it is dropped, so a loop cannot flood the log. */
     private void log(String s) {
+        if (s != null && s.equals(lastLine)) return;
+        lastLine = s;
         fullLog.append(s).append('\n');
         stageOut.append(s).append('\n');
         if (listener != null) listener.onLog(s);
@@ -1580,6 +1644,49 @@ public final class BuildEngine {
         String raw = stageOut.toString().trim();
         if (errs == 0 && !raw.isEmpty()) sb.append("\n--- output ---\n").append(trim(raw, 12000)).append("\n");
         return sb.toString().trim();
+    }
+
+    /** "e: File.kt: (12, 5): message" and "w: File.kt:12:5: message", both of which kotlinc prints. */
+    private static final java.util.regex.Pattern KT_DIAG = java.util.regex.Pattern.compile(
+            "^([ew]):\\s*(.+?):\\s*(?:\\(([0-9]+),\\s*([0-9]+)\\)|([0-9]+):([0-9]+)|([0-9]+))\\s*:?\\s*(.*)$");
+
+    /**
+     * Turns kotlinc's own error lines into diagnostics.
+     *
+     * <p>kotlinc writes "e: file.kt: (line, col): message" to stdout; the build used to pass that
+     * text through as a log line, so nothing could point at the place it named. Parsing it here
+     * gives the editor and the build screen a file, a line and a column to jump to.</p>
+     */
+    private void kotlinDiags(String text) {
+        if (text == null || text.isEmpty()) return;
+        for (String raw : text.split("\\n")) {
+            java.util.regex.Matcher m = KT_DIAG.matcher(raw.trim());
+            if (!m.matches()) continue;
+            String msg = m.group(8) == null ? "" : m.group(8).trim();
+            if (msg.isEmpty()) continue;
+            int line, col;
+            if (m.group(3) != null) { line = atoi(m.group(3)); col = atoi(m.group(4)); }
+            else if (m.group(5) != null) { line = atoi(m.group(5)); col = atoi(m.group(6)); }
+            else { line = atoi(m.group(7)); col = 0; }
+            addDiag(shortPath(m.group(2).trim()), line, col, msg, "e".equals(m.group(1)));
+        }
+    }
+
+    private static int atoi(String s) {
+        try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }
+    }
+
+    private static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }
+
+    /** A path as the log shows it: relative to the project root when the compiler pointed inside it. */
+    private String shortPath(String full) {
+        String root = p.root == null ? null : p.root.getAbsolutePath();
+        if (root != null && full.startsWith(root)) {
+            String rel = full.substring(root.length());
+            while (rel.startsWith(File.separator)) rel = rel.substring(File.separator.length());
+            return rel;
+        }
+        return full;
     }
 
     private String shortPath(Diag d) {

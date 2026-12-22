@@ -61,6 +61,74 @@ public final class Net {
         return true;
     }
 
+    /**
+     * Downloads url to out, resuming from what an earlier attempt already wrote when resume is set.
+     *
+     * <p>A 166 MB toolchain over a phone connection gets interrupted, and starting again from zero
+     * every time is how a download never finishes. The server is asked for the bytes after the ones
+     * already on disk ({@code Range}), and a server that answers 200 instead of 206 simply starts the
+     * file over. Nothing is renamed until the last byte is in, so a partial file stays a partial file
+     * and {@code .part} keeps holding only whole downloads.</p>
+     */
+    public static boolean download(String url, File out, Progress p, boolean resume) throws IOException {
+        if (!resume || out.length() <= 0) return download(url, out, p);
+        HttpURLConnection c = open(url);
+        long have = out.length();
+        try {
+            c.setRequestProperty("Range", "bytes=" + have + "-");
+            int code = c.getResponseCode();
+            if (code == 404 || code == 403 || code == 410) return false;
+            if (code == 200) { c.disconnect(); out.delete(); return download(url, out, p); }
+            if (code != 206) throw new IOException("HTTP " + code + " for " + url);
+            long total = c.getContentLengthLong();
+            if (total > 0) total += have;
+            File parent = out.getParentFile();
+            if (parent != null) parent.mkdirs();
+            try (InputStream in = c.getInputStream(); OutputStream os = new FileOutputStream(out, true)) {
+                byte[] buf = new byte[32768];
+                long done = have;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    os.write(buf, 0, n);
+                    done += n;
+                    if (p != null) p.onBytes(done, total);
+                }
+            }
+            return true;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** What was written by an earlier attempt, in bytes: a resume starts from here. */
+    public static long partial(File out) {
+        return out != null && out.isFile() ? out.length() : 0L;
+    }
+
+    /**
+     * The first bytes of url, without pulling the rest of the body.
+     *
+     * <p>Used to read a header (an .xz dictionary, a ZIP20) before committing to a download: the
+     * request asks for {@code bytes=0-N} and the stream is dropped as soon as those bytes are read,
+     * so a server that ignores Range still only costs a few kilobytes.</p>
+     */
+    public static byte[] peek(String url, int bytes) throws IOException {
+        HttpURLConnection c = open(url);
+        try {
+            c.setRequestProperty("Range", "bytes=0-" + (bytes - 1));
+            int code = c.getResponseCode();
+            if (code != 200 && code != 206) throw new IOException("HTTP " + code + " for " + url);
+            try (InputStream in = c.getInputStream()) {
+                byte[] buf = new byte[bytes];
+                int off = 0, n;
+                while (off < bytes && (n = in.read(buf, off, bytes - off)) > 0) off += n;
+                return java.util.Arrays.copyOf(buf, off);
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
     /** A POST with the given header pairs ("Name", "value", ...) and body; the reply as text. */
     public static String post(String url, String[] headers, String body) throws IOException {
         HttpURLConnection c = open(url);

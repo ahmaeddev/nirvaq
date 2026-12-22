@@ -19,7 +19,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class BuildManager {
 
     public interface Listener {
-        void onStage(String stage, int percent);
+        void onStage(String phase, String step, int percent);
         void onLog(String line);
         void onFinished(BuildEngine.Result result);
         default void onDownload(String name, long done, long total, int filesDone) { }
@@ -46,6 +46,7 @@ public final class BuildManager {
     private String projectName = "";
     private String variant = "";
     private String stage = "";
+    private String phase = "";
     private int percent;
     private Project pending;
     private BuildEngine.Options pendingOptions;
@@ -131,10 +132,10 @@ public final class BuildManager {
     synchronized BuildEngine.Options takePendingOptions() { return pendingOptions; }
     void setEngine(BuildEngine e) { engine = e; }
 
-    void postStage(final String s, final int pc) {
-        synchronized (this) { stage = s; percent = pc; }
+    void postStage(final String phase, final String step, final int pc) {
+        synchronized (this) { stage = step; this.phase = phase; percent = pc; }
         main.post(new Runnable() {
-            @Override public void run() { for (Entry e : listeners) e.listener.onStage(s, pc); }
+            @Override public void run() { for (Entry e : listeners) e.listener.onStage(phase, step, pc); }
         });
     }
 

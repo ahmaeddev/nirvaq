@@ -48,6 +48,10 @@ public final class Prefs {
     public static final String ALIGN_16K = "build_align_16k";
     public static final String NOTIFY = "build_notify";
     public static final String KEYSTORE_ID = "keystore_active";
+    public static final String SIGN_V1 = "build_sign_v1";   // the JAR (v1) signature
+    public static final String SIGN_V2 = "build_sign_v2";
+    public static final String SIGN_V3 = "build_sign_v3";
+    public static final String SIGN_V4 = "build_sign_v4";   // the detached .idsig next to the APK
     public static final String KEYSTORES = "keystores_json";
 
     public static final String PKG_PREFIX = "default_pkg_prefix";
@@ -104,6 +108,17 @@ public final class Prefs {
     }
 
     public static String str(Context c, String k, String d) { return sp(c).getString(k, d); }
+
+    /** The JAR (v1) signature: the only one an installer below API 24 understands. */
+    public static boolean signV1(Context c) { return bool(c, SIGN_V1, true); }
+    /** The APK Signature Scheme v2, checked without unpacking the archive. */
+    public static boolean signV2(Context c) { return bool(c, SIGN_V2, true); }
+    /** v3, which also carries the proof of a key rotation. */
+    public static boolean signV3(Context c) { return bool(c, SIGN_V3, true); }
+    /** Whether v4 was asked for, even when it cannot be used. */
+    public static boolean signV4Wanted(Context c) { return bool(c, SIGN_V4, false); }
+    /** v4 in effect: it proves an APK that v2 or v3 already signed, so apksig refuses it without one. */
+    public static boolean signV4(Context c) { return signV4Wanted(c) && (signV2(c) || signV3(c)); }
     public static int num(Context c, String k, int d) { return sp(c).getInt(k, d); }
     public static float flt(Context c, String k, float d) { return sp(c).getFloat(k, d); }
     public static boolean bool(Context c, String k, boolean d) { return sp(c).getBoolean(k, d); }

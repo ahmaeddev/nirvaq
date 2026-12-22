@@ -46,6 +46,9 @@ public interface BuildEnv {
     /** Alignment for native libraries: 4096 or 16384 (16 KB page size devices). */
     int nativeAlign();
 
+    /** Which signature schemes a signed APK gets (v1 to v4); the signing settings decide. */
+    Signer.Schemes signSchemes();
+
     /** keyId: "" = the key selected in Settings, "debug" = AhmaedDev Studio debug key, otherwise a keystore id. */
     Signer.Key signingKey(String keyId) throws Exception;
 }

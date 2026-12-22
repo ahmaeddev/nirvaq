@@ -88,7 +88,14 @@ public final class Prefs {
         String e = gitEmail();
         return e == null || e.isEmpty() ? "ahmaeddev@users.noreply.github.com" : e;
     }
-    public static boolean release() { return "release".equals(getS("variant", "debug")); }
+    /**
+     * The build type a brand new project starts with: a project default, not a switch that changes
+     * what an existing project assembles. The active build type belongs to the project itself
+     * ({@code core.Project#activeBuildType}, {@code activeFlavor}), so two projects can build
+     * different variants, each with its own outputs and its own log.
+     */
+    public static String defBuildType() { return "release".equals(getS("def_build_type", "debug")) ? "release" : "debug"; }
+    public static void setDefBuildType(String v) { s("def_build_type", "release".equals(v) ? "release" : "debug"); }
     public static boolean parallel() { return getB("parallel", true); }
     public static boolean offline() { return getB("offline", false); }
     public static String jvmArgs() { return getS("jvm", "-Xmx2g"); }

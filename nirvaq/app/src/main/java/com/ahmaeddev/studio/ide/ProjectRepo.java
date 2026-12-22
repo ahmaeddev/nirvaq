@@ -204,8 +204,9 @@ public final class ProjectRepo {
             return;
         }
         // the build type is the project's own when it has one; the setting is only the default
+        // the project's own build type; the app-wide setting only seeds a project that has none yet
         String bt = p.activeBuildType == null || p.activeBuildType.isEmpty()
-                ? (Prefs.release() ? "release" : "debug") : p.activeBuildType;
+                ? Prefs.defBuildType() : p.activeBuildType;
         if (p.activeBuildType == null || p.activeBuildType.isEmpty()) p.activeBuildType = bt;
         e.activeBuildType = bt;
         e.activeFlavor = p.activeFlavor == null ? "" : p.activeFlavor;
@@ -229,7 +230,7 @@ public final class ProjectRepo {
         }
 
         @Override
-        public void onStage(String stage, int percent) {
+        public void onStage(String phase, String step, int percent) {
         }
 
         @Override
