@@ -109,3 +109,57 @@ Nirvaq's own source code is released under the [MIT License](nirvaq/LICENSE). ©
 The licence covers the code, not the name: a modified build needs its own name, icon and application id.
 
 Read the full documentation in the [repository README](../../README.md).
+
+## v4.0.3 — the crash on project creation is fixed
+
+Built from `main` at `e90e8ce82dfc406bb84d6d8541b5800874526bfd`, and every asset below passed the
+same gate before it was published: `verify_apk.py` reads the class definitions back out of all
+`classes*.dex` files, walks the superclass/interface graph, checks the manifest, the resource
+references and the packaged layouts, and ends on `VERIFY: PASS`.
+
+| | |
+|---|---|
+| **Package** | `com.ahmaeddev.studio` |
+| **Version** | `versionCode 43` · `versionName 4.0.3` |
+| **SDK** | `minSdk 28`, `targetSdk 28` — Android 9 or newer |
+| **Signature** | `apksigner` v1 + v2 + v3, `zipalign`-ed `-p 4` |
+
+### Assets
+
+| File | Install it on | Size | SHA-256 |
+|---|---|---|---|
+| `nirvaq-4.0.3-arm64-v8a.apk` | current 64-bit ARM phones and tablets | 55,226,943 B | `ca205f429bd1f79a7286530f7fc62711aafb5376bb1763cdbdc9aba7b6530767` |
+| `nirvaq-4.0.3-armeabi-v7a.apk` | older 32-bit ARM phones (e.g. Xiaomi M2006C3LG) | 52,023,958 B | `575f3a0609fde896ed8dc40e38088304e3658186305884b998c44b902fe25207` |
+| `nirvaq-4.0.3-universal.apk` | any device, when you are unsure | 88,242,111 B | `a129a2b07b096196c571fa775728e6041ae647d56a3410840fd76ff0d1eeeb75` |
+| `nirvaq-4.0.3-x86.apk` | 32-bit x86 devices and emulators | 56,586,703 B | `f0ecf4d73a25773e9fc7082da3b9a1d20ff5b4d559bf4a936a3eafb424956b22` |
+| `nirvaq-4.0.3-x86_64.apk` | 64-bit x86 devices and emulators | 55,611,873 B | `a01bc10b8c957078744d6b1e937a7d52a934e7b7589193925994648f308c08b6` |
+| `SHA256SUMS.txt` | the five hashes above, in one file | 458 B | — |
+
+### What changed in this build
+
+- **The crash on *New project* is fixed.** `GitHelper.commit` reached the network from the UI thread
+  (`InetAddress.getLocalHost` → `UserConfig.getDefaultEmail`), so JGit threw `NetworkOnMainThreadException`
+  and the screen died. Every git call now runs on a background thread through a new `GitEnv`
+  `SystemReader` (constant hostname, real `user.name`/`user.email`, no DNS from the UI thread), the
+  branch is read from `.git/HEAD` instead of from the repository object, and any exception the commit
+  still throws is caught and shown as a message on the screen that caused it.
+- **The Plugins screen is in the interface.** The engine was already there (`Plugins`, templates,
+  snippets) but nothing opened it; there is now an activity, a manifest entry and a top-menu row.
+- **The Crash screen is in the interface.** `CrashHandler` and `CrashStore` wrote caught crashes to
+  disk with nothing to read them; the new screen lists them, shows the first line of each stack,
+  copies a report and clears the store.
+- **The top menu has its own icons and respects the insets.** `ic_plugin`, `ic_bug` and `ic_share` are
+  real vector drawables instead of borrowed ones, and the menu reads the window insets from the anchor
+  it grows out of, clamps itself to the space that is left and scrolls when it is taller than that,
+  so its last row no longer sits under the navigation bar on a phone with a gesture bar.
+- `versionName` is **4.0.3** / `versionCode` **43**, so it is installable over any 4.0.1 or 4.0.2 build
+  (uninstall the old one first: every build signs itself with its own debug key).
+
+### Not in this build
+
+These are still open and are **not** in the APKs above: the on-device Termux arm32 compiler path
+(replacing the 32-bit NDK route that cannot decode its own 256 MiB dictionary archive), the compiler
+test screen, the merged Markdown docs, the Maven-repository screen, jar/aar import, the in-app SDK
+downloader, the link checker, the hex viewer for binary files, `kotlinc` on the phone, and the
+terminal bound to the bundled `libtermux.so`. Nothing in this build was exercised on a real device:
+the whole gate is automated, so please treat the first run on the phone as the test.
