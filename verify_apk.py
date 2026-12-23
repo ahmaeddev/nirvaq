@@ -550,6 +550,58 @@ def main():
             ok = False; print("  MISSING CLASS %s" % cls)
     print("  every class the new screens call is in the dex")
 
+    # ---- the screens this build adds to the interface --------------------------------------
+
+    print("\nplugins and crashes")
+    for cls in ("Plugins", "PluginsActivity", "CrashActivity", "CrashHandler", "CrashStore"):
+        names = [k for k in union if k.rstrip(";").endswith("/" + cls)]
+        if not names:
+            ok = False; print("  MISSING CLASS %s" % cls)
+    print("  the plugin engine, the crash store and both screens are in the dex")
+    mcls = manifest_classes(man)
+    wanted_act = {".ide.PluginsActivity": False, ".ide.CrashActivity": False}
+    for c in wanted_act:
+        hits = [k for k in mcls if k == c or k.endswith(c)]
+        if not hits:
+            ok = False; print("  %s is not declared in the manifest" % c)
+        else:
+            print("  %s is declared in the manifest" % c)
+    # a screen the menu opens has to be named by the menu, and that label is a constant in the dex
+    raw = b"".join(b for _, b in apk_bytes(apk))
+    for label in ("Plugins", "Crashes"):
+        if not carries(raw, label):
+            ok = False; print("  the interface does not carry the label %r" % label)
+    print("  both entries are named in the top menu")
+
+    if res and os.path.isdir(res):
+        idx = res_index([res])
+        have = idx.get("drawable", set())
+        gone = [i for i in ("ic_share", "ic_bug", "ic_plugin") if i not in have]
+        if gone:
+            ok = False
+            for g in gone: print("  MISSING DRAWABLE %s" % g)
+        else:
+            print("  the icons the new rows use are real vector drawables")
+        # the top menu is taller than the screen on a small phone: it has to scroll, and it is a
+        # window of its own, so the insets it must respect are read from the anchor
+        pl = os.path.join(res, "layout", "popup_menu.xml")
+        if not os.path.exists(pl):
+            ok = False; print("  MISSING LAYOUT popup_menu.xml")
+        else:
+            ls = open(pl, encoding="utf-8", errors="replace").read()
+            if "ScrollView" not in ls or "popupScroll" not in ls:
+                ok = False; print("  the top menu does not scroll inside the safe area")
+            else:
+                print("  the top menu scrolls, and 'popupScroll' is a real id")
+        ids = idx.get("id", set())
+        if "popupScroll" not in ids:
+            ok = False; print("  popupScroll is not a resource id")
+        # the insets are read from the window the anchor lives in
+        if not carries(raw, "statusBars"):
+            ok = False; print("  the popup never asks for the status bar inset")
+        else:
+            print("  the popup reads the window insets before it is shown")
+
     print("\nVERIFY: %s" % ("PASS" if ok else "FAIL"))
     sys.exit(0 if ok else 1)
 

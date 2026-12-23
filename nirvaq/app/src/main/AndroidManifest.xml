@@ -145,6 +145,14 @@
             android:exported="false"
             android:theme="@style/Theme.Nirvaq" />
         <activity
+            android:name=".ide.PluginsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
+            android:name=".ide.CrashActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nirvaq" />
+        <activity
             android:name=".ide.DocsActivity"
             android:exported="false"
             android:theme="@style/Theme.Nirvaq" />

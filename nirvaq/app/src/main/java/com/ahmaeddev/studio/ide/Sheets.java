@@ -293,7 +293,7 @@ public final class Sheets {
         if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
     }
 
-    /** Small menu that grows out of the anchor's top-right corner. */
+    /** Small menu that grows out of the anchor's top-right corner, inside the safe area. */
     public static void popup(Activity a, View anchor, List<Item> items, OnPick cb) {
         View root = LayoutInflater.from(a).inflate(R.layout.popup_menu, null);
         LinearLayout body = root.findViewById(R.id.popupBody);
@@ -309,14 +309,52 @@ public final class Sheets {
             });
             body.addView(r);
         }
-        root.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+
+        // A popup is a window of its own: the system insets the activity, not this. Without reading
+        // the insets here the last rows land under the navigation bar on a phone with a gesture
+        // bar, and the menu runs off the side under a cutout in landscape.
+        int insetTop = 0, insetBottom = 0, insetRight = 0;
+        android.view.WindowInsets wi = anchor.getRootWindowInsets();
+        if (wi != null) {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                insetTop = wi.getInsets(android.view.WindowInsets.Type.statusBars()).top;
+                android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
+                insetBottom = nav.bottom;
+                insetRight = nav.right;
+                android.graphics.Insets cut = wi.getInsets(android.view.WindowInsets.Type.displayCutout());
+                insetTop = Math.max(insetTop, cut.top);
+                insetRight = Math.max(insetRight, cut.right);
+            } else {
+                insetTop = wi.getSystemWindowInsetTop();
+                insetBottom = Math.max(wi.getSystemWindowInsetBottom(), wi.getStableInsetBottom());
+                insetRight = Math.max(wi.getSystemWindowInsetRight(), wi.getStableInsetRight());
+            }
+        }
+
+        int[] onScreen = new int[2];
+        anchor.getLocationOnScreen(onScreen);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        int margin = Ui.dp(a, 8);
+        int gap = Ui.dp(a, 4);
+        int belowAnchor = onScreen[1] + anchor.getHeight();
+        int availH = Math.max(Ui.dp(a, 96), dm.heightPixels - belowAnchor - insetBottom - margin * 2);
+        int availW = Math.max(Ui.dp(a, 160), dm.widthPixels - insetRight - margin * 2);
+        // the drop-down point is below the anchor, so this only ever moves the menu down: it never
+        // slides one under the status bar
+        int belowStatusBar = Math.max(0, insetTop - belowAnchor + gap);
+
+        root.measure(View.MeasureSpec.makeMeasureSpec(availW, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(availH, View.MeasureSpec.AT_MOST));
+        pw.setWidth(Math.min(root.getMeasuredWidth(), availW));
+        pw.setHeight(Math.min(root.getMeasuredHeight(), availH));
+
         int pad = Ui.dp(a, 12);
-        root.setPivotX(root.getMeasuredWidth() - pad);
+        root.setPivotX(pw.getWidth() - pad);
         root.setPivotY(pad);
         root.setScaleX(0.85f);
         root.setScaleY(0.85f);
         root.setAlpha(0f);
-        pw.showAsDropDown(anchor, Ui.dp(a, 8), -Ui.dp(a, 4), Gravity.END);
+        pw.showAsDropDown(anchor, Ui.dp(a, 8), -gap + belowStatusBar, Gravity.END);
         root.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180)
                 .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start();
     }

@@ -5,6 +5,12 @@
     android:padding="12dp"
     android:layoutDirection="ltr">
 
+    <ScrollView
+        android:id="@+id/popupScroll"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+
     <LinearLayout
         android:id="@+id/popupBody"
         android:layout_width="wrap_content"
@@ -14,4 +20,5 @@
         android:orientation="vertical"
         android:paddingTop="6dp"
         android:paddingBottom="6dp" />
+    </ScrollView>
 </FrameLayout>
