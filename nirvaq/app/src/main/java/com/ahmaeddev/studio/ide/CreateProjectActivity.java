@@ -498,29 +498,52 @@ public class CreateProjectActivity extends AppCompatActivity {
         }
         ProjectRepo.get().add(p);
 
-        String gitError = null;
         if (p.git) {
             // A real repository, written here: JGit creates .git and records the first commit.
-            try {
-                File root = Engine.root(this, p);
-                p.branch = GitHelper.init(root, "main");
-                GitHelper.commit(root, "Initial commit", Prefs.commitName(), Prefs.commitEmail());
-            } catch (Throwable t) {
-                LogStore.e("Git", "init failed", t);
-                gitError = (t.getMessage() == null ? t.toString() : t.getMessage())
-                        + "\n\nThe project itself was created; you can initialise the repository from"
-                        + " Project settings.";
-                p.git = false;
-                p.branch = "";
-            }
-            ProjectRepo.get().update(p);
+            // JGit must not run on the main thread: it asks the platform for a host name (a network
+            // call, NetworkOnMainThreadException) and it writes files. So the whole thing runs on a
+            // worker, and whatever it throws comes back as a message on the next screen.
+            final File root = Engine.root(this, p);
+            final Project proj = p;
+            Ui.snack(this, "Creating the repository");
+            new Thread(() -> {
+                String branch = "main";
+                String err = null;
+                try {
+                    branch = GitHelper.init(root, "main");
+                    GitHelper.commit(root, "Initial commit", Prefs.commitName(), Prefs.commitEmail());
+                } catch (Throwable t) {
+                    LogStore.e("Git", "init failed", t);
+                    branch = "";
+                    err = GitHelper.describe(t)
+                            + "\n\nThe project itself was created; you can initialise the repository from"
+                            + " Project settings.";
+                }
+                final String b = branch, e2 = err;
+                runOnUiThread(() -> {
+                    if (e2 == null) {
+                        proj.branch = b;
+                    } else {
+                        proj.git = false;
+                        proj.branch = "";
+                    }
+                    ProjectRepo.get().update(proj);
+                    Intent i = new Intent(this, MainActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    i.putExtra("created", proj.name);
+                    if (e2 != null) i.putExtra("gitError", e2);
+                    startActivity(i);
+                    finish();
+                });
+            }, "git-init").start();
+            return;
         }
 
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         i.putExtra("created", name);
-        if (gitError != null) i.putExtra("gitError", gitError);
         startActivity(i);
         finish();
     }
+
 }

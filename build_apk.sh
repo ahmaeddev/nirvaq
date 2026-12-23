@@ -7,8 +7,8 @@ JDK=/usr/lib/jvm/java-17-openjdk-amd64/bin
 BT=/tmp/w/sdk/android-14
 SRC=nirvaq/app/src/main
 # the version this build stamps, and the label the per-ABI APKs carry
-VCODE=42
-VNAME=4.0.2
+VCODE=43
+VNAME=4.0.3
 AARJARS=$(find deps_jars -name "*.jar"  | tr '\n' ':')
 # kotlin-stdlib is committed in libs/ now (the workflow used to download it into deps_jars,
 # which was the one step that could still die on a 429 from Maven Central), so keep it on the

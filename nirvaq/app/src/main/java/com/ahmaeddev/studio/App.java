@@ -33,6 +33,14 @@ public class App extends Application {
         Legacy.migrate();
         // the new UI (com.ahmaeddev.studio.ide) boots its own singletons here
         com.ahmaeddev.studio.ide.Prefs.init(this);
+        // JGit asks the platform for a host name and for the identity a commit is from. On Android
+        // that first call is InetAddress.getLocalHost(), i.e. a network call, and on the main thread
+        // it kills the process with NetworkOnMainThreadException before any screen can explain it.
+        // This installs a reader that never leaves the device and writes user.name/user.email into
+        // the app's own gitconfig, so JGit never has to invent an identity either.
+        com.ahmaeddev.studio.build.GitEnv.configure(this,
+                com.ahmaeddev.studio.ide.Prefs.commitName(),
+                com.ahmaeddev.studio.ide.Prefs.commitEmail());
         com.ahmaeddev.studio.ide.LogStore.init(this);
         com.ahmaeddev.studio.ide.Ui.applySavedTheme(this);
         com.ahmaeddev.studio.ide.ProjectRepo.init(this);
